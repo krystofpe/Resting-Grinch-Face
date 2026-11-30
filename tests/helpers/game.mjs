@@ -123,3 +123,13 @@ export async function playLights(page){
   for (let i = 0; i < 40 && !(await page.$('.interlude')); i++) await page.click('button.bulb[data-lit="0"] >> nth=0');
   await page.waitForSelector('.interlude');
 }
+
+// Wish form: fill it in properly and send.
+export const ruleStates = page => page.$$eval('ul.rules li', els => els.map(e => e.dataset.ok));
+export async function playForm(page){
+  await page.fill('#wish', 'Snow');
+  await page.fill('#dob', '30000');
+  await page.fill('#password', 'myreindeer7');
+  await page.click('button.send');
+  await page.waitForSelector('.interlude');
+}

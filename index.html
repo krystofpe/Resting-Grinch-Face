@@ -170,6 +170,38 @@ img{ display:block; max-width:100%; }
 .hand{ transform:translate(170px, 0); transition:transform .28s ease-out; }
 .hit.bulb{ border-radius:50%; }
 
+/* level: wish form */
+.wish-form{ flex:1 1 auto; margin:0; background:var(--cream); color:var(--ink); border-radius:var(--radius-card); padding:20px;
+  display:flex; flex-direction:column; gap:14px; }
+.form-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.form-head h2{ margin:0; font-family:var(--font-display); font-weight:600; font-size:24px; line-height:1.2; }
+.form-badge{ padding:4px 10px; border-radius:var(--radius-pill); background:var(--cream-inset); font-size:13px; font-weight:800; color:var(--muted-on-cream); white-space:nowrap; }
+.field .lab{ display:block; font-family:var(--font-display); font-weight:600; font-size:16px; line-height:1.25; margin:0 0 6px; }
+.field input[type=text], .field input[type=password]{ width:100%; height:48px; border-radius:var(--radius-field); border:2px solid var(--field-border);
+  background:var(--paper); padding:0 14px; font-weight:700; font-size:16px; color:var(--ink); }
+.field input::placeholder{ color:#6B756E; opacity:1; }
+.field input[aria-invalid="true"]{ border-color:var(--cranberry); }
+.help{ margin:4px 0 0; font-size:13px; line-height:1.4; font-weight:700; color:var(--muted-on-cream); }
+.help.over{ color:var(--cranberry-text); }
+.dob-value{ font-family:var(--font-display); font-weight:600; font-size:22px; line-height:1.2; color:var(--cranberry-text); }
+.range{ -webkit-appearance:none; appearance:none; width:100%; height:36px; margin:0; background:transparent; touch-action:pan-y; }
+.range::-webkit-slider-runnable-track{ height:12px; border-radius:6px; background:var(--track); }
+.range::-moz-range-track{ height:12px; border-radius:6px; background:var(--track); }
+.range::-webkit-slider-thumb{ -webkit-appearance:none; width:36px; height:36px; margin-top:-12px; border-radius:50%;
+  background:var(--cranberry); border:4px solid var(--cream); box-shadow:0 2px 0 var(--cranberry-edge); }
+.range::-moz-range-thumb{ width:28px; height:28px; border-radius:50%; background:var(--cranberry); border:4px solid var(--cream); }
+.range[aria-invalid="true"]::-webkit-slider-runnable-track{ box-shadow:0 0 0 2px var(--cranberry); }
+.ends{ display:flex; justify-content:space-between; font-size:13px; line-height:1.2; font-weight:700; color:var(--muted-on-cream); }
+.pw-row{ position:relative; }
+.field .pw-row input{ padding-right:80px; }
+.show-password{ position:absolute; right:6px; top:6px; height:36px; padding:0 12px; border:0; border-radius:10px;
+  background:var(--cream-inset); font-family:var(--font-display); font-weight:600; font-size:14px; color:var(--ink); }
+.rules{ list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:5px; }
+.rules li{ display:flex; align-items:center; gap:8px; font-size:14px; line-height:1.3; font-weight:700; color:var(--muted-on-cream); }
+.rules:not(.empty) li[data-ok="0"]{ font-weight:800; color:var(--cranberry-text); }
+.rules svg{ flex:none; }
+.wish-form .primary{ height:56px; font-size:20px; }
+
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{ animation-duration:1ms !important; animation-iteration-count:1 !important; transition-duration:0s !important; transition-delay:0s !important; }
 }
@@ -260,7 +292,36 @@ const CONFIG = {
       defeated: 'Too bright. My eyes. My whole mood.',
     },
   },
-  form:     { doneTitle: 'Wish sent',         quips: { intro: 'No form, no presents. Santa loves paperwork.', idle: [], defeated: 'Form accepted. Somehow.' } },
+  form: {
+    wishMax: 12,
+    dobStart: '1900-01-01',   // the slider runs from this day to today, one step per day
+    dobDefault: '1931-02-14', // ...and starts here; it has to be moved
+    giveUpAfterSubmits: 4,    // fuse: failed sends before the grump accepts the form anyway
+    giveUpDelayMs: 1400,
+    revealAfter: 2,           // the third password rule appears once the first two pass
+    passwordRules: [
+      { text: 'At least 8 characters', test: pw => pw.length >= 8 },
+      { text: 'Must contain a reindeer', test: pw => /reindeer/i.test(pw) },
+      { text: 'Reindeer need numbers. Add a digit.', test: pw => /\d/.test(pw) },
+    ],
+    months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    doneTitle: 'Wish sent',
+    labels: { title: 'Wish to Santa', badge: 'Form 24-B', wish: 'Your wish', wishPlaceholder: 'One wish only',
+      wishHelp: '12 characters max. Be brief.', dob: 'Date of birth', dobFrom: '1 Jan 1900', dobTo: 'Today',
+      password: 'Password', show: 'Show', hide: 'Hide', send: 'Send wish' },
+    quips: {
+      intro: 'No form, no presents. Santa loves paperwork.',
+      errors: {
+        wish: 'You left the wish empty. Bold strategy.',
+        wishLong: 'Twelve characters. Santa has a short attention span.',
+        dob: 'Born on 14 February 1931? You look great. Try again.',
+        password: 'That password is not festive enough.',
+      },
+      giveUp: 'Fine. Santa can read your handwriting. Probably.',
+      idle: ['Take your time. The North Pole is closed anyway.', 'Forms build character.'],
+      defeated: 'Form accepted. Somehow.',
+    },
+  },
   finale:   { doneTitle: 'Tree saved',        quips: { intro: 'Ornaments are a privilege, not a right. These are mine now.', idle: [], defeated: 'Keep your shiny balls. I am going home.' } },
 
   end: {
@@ -823,11 +884,99 @@ const LIGHTS = { mood: 'smug', mount(root, api){
   show();
 } };
 
+// Level 4: a form with a 12-character wish, a birthday on one huge slider and a password that needs a reindeer.
+function ruleIcon(state){
+  const svg = s('svg', { viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': 'true' });
+  if (state === 'ok') svg.append(s('circle', { cx: 10, cy: 10, r: 10, fill: 'var(--green-ok)' }),
+    s('path', { d: 'M5.5 10.5 L8.8 13.5 L14.5 7', fill: 'none', stroke: 'var(--cream)', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  else if (state === 'bad') svg.append(s('circle', { cx: 10, cy: 10, r: 10, fill: 'var(--cranberry)' }),
+    s('path', { d: 'M6.5 6.5 L13.5 13.5 M13.5 6.5 L6.5 13.5', fill: 'none', stroke: 'var(--cream)', 'stroke-width': 2.2, 'stroke-linecap': 'round' }));
+  else svg.append(s('circle', { cx: 10, cy: 10, r: 8.5, fill: 'none', stroke: 'var(--field-border)', 'stroke-width': 2 }));
+  return svg;
+}
+
+const FORM = { mood: 'talking', mount(root, api){
+  const C = CONFIG.form, Q = C.quips, L = C.labels;
+  const DAY = 864e5, utc = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  const base = utc(C.dobStart), today = Math.floor((Date.now() - base) / DAY), start = Math.round((utc(C.dobDefault) - base) / DAY);
+  const fmt = i => { const d = new Date(base + i * DAY); return `${d.getUTCDate()} ${C.months[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+  let failed = 0, busy = false, revealed = false;
+
+  const invalid = (el, bad) => el.setAttribute('aria-invalid', String(bad));
+  const wish = h('input', { id: 'wish', type: 'text', placeholder: L.wishPlaceholder, autocomplete: 'off', 'aria-describedby': 'wish-help' });
+  const wishHelp = h('p', { class: 'help', id: 'wish-help', text: L.wishHelp });
+  const dob = h('input', { id: 'dob', class: 'range', type: 'range', min: 0, max: today, step: 1 });
+  dob.value = String(Math.min(start, today));
+  const dobValue = h('div', { class: 'dob-value', 'aria-hidden': 'true' });
+  const pw = h('input', { id: 'password', type: 'password', autocomplete: 'new-password', 'aria-describedby': 'pw-rules' });
+  const show = h('button', { class: 'show-password', type: 'button', text: L.show, 'aria-pressed': 'false', on: { click(){
+    const visible = pw.type === 'password';
+    pw.type = visible ? 'text' : 'password';
+    show.textContent = visible ? L.hide : L.show;
+    show.setAttribute('aria-pressed', String(visible));
+  } } });
+  const rules = h('ul', { class: 'rules', id: 'pw-rules' });
+
+  function syncWish(){
+    const len = [...wish.value.trim()].length;
+    wishHelp.classList.toggle('over', len > C.wishMax);
+    invalid(wish, false);
+  }
+  function syncDob(){
+    const text = fmt(+dob.value);
+    dobValue.textContent = text;
+    dob.setAttribute('aria-valuetext', text);
+    invalid(dob, false);
+  }
+  function syncRules(){
+    const v = pw.value;
+    if (C.passwordRules.slice(0, C.revealAfter).every(r => r.test(v))) revealed = true;
+    const shown = revealed ? C.passwordRules : C.passwordRules.slice(0, C.revealAfter);
+    rules.classList.toggle('empty', !v);
+    rules.replaceChildren(...shown.map(r => {
+      const ok = r.test(v);
+      return h('li', { dataset: { ok: ok ? '1' : '0' } }, ruleIcon(!v ? 'empty' : ok ? 'ok' : 'bad'), r.text);
+    }));
+  }
+  wish.addEventListener('input', syncWish);
+  dob.addEventListener('input', syncDob);
+  pw.addEventListener('input', () => { syncRules(); invalid(pw, false); });
+
+  const form = h('form', { class: 'wish-form', novalidate: true, on: { submit(e){
+    e.preventDefault();
+    if (busy) return;
+    const len = [...wish.value.trim()].length;
+    const errs = [];
+    if (!len) errs.push('wish'); else if (len > C.wishMax) errs.push('wishLong');
+    if (+dob.value === start) errs.push('dob');
+    if (!C.passwordRules.every(r => r.test(pw.value))) errs.push('password');
+    invalid(wish, errs.includes('wish') || errs.includes('wishLong'));
+    invalid(dob, errs.includes('dob'));
+    invalid(pw, errs.includes('password'));
+    if (pw.value) syncRules();
+    if (!errs.length){ busy = true; api.sound('good'); api.done(); return; }
+    failed++;
+    api.sound('bad');
+    if (failed >= C.giveUpAfterSubmits){ busy = true; api.say(Q.giveUp, 'talking'); api.after(C.giveUpDelayMs, api.done); return; }
+    api.say(Q.errors[errs[0]], 'smug');
+  } } },
+    h('div', { class: 'form-head' }, h('h2', { text: L.title }), h('div', { class: 'form-badge', text: L.badge })),
+    h('div', { class: 'field' }, h('label', { class: 'lab', for: 'wish', text: L.wish }), wish, wishHelp),
+    h('div', { class: 'field' }, h('label', { class: 'lab', for: 'dob', text: L.dob }), dobValue, dob,
+      h('div', { class: 'ends', 'aria-hidden': 'true' }, h('span', { text: L.dobFrom }), h('span', { text: L.dobTo }))),
+    h('div', { class: 'field' }, h('label', { class: 'lab', for: 'password', text: L.password }), h('div', { class: 'pw-row' }, pw, show), rules),
+    h('div', { class: 'spacer' }),
+    h('button', { class: 'primary send', type: 'submit', text: L.send }));
+  root.append(form);
+  syncDob(); syncRules();
+  invalid(wish, false); invalid(dob, false); invalid(pw, false);
+} };
+
 const LEVELS = {
   gift: GIFT,
   question: QUESTION,
   lights: LIGHTS,
-  form: placeholder('talking'),
+  form: FORM,
   finale: placeholder('angry'),
 };
 
