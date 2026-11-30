@@ -34,7 +34,7 @@ export async function runTests(tests){
 
 // Opens the game in a fresh phone context.
 // step/name: written to rgf:save once before the first load (not on reloads); save: a raw rgf:save string instead.
-// seed: Math.random becomes mulberry32(seed) on every load. clock: installs Playwright's fake clock.
+// seed: Math.random becomes mulberry32(seed) on every load. clock: a paused fake clock (advance with page.clock.runFor).
 // storageThrows: every localStorage call throws, as in some private modes.
 export async function open(browser, url, {
   step = 0, name = '', save, seed = 1, clock = false, reducedMotion = 'reduce',
@@ -60,7 +60,12 @@ export async function open(browser, url, {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   page.on('request', r => requests.push(r.url()));
-  if (clock) await page.clock.install();
+  if (clock){
+    // A frozen clock: page time moves only when a test calls page.clock.runFor().
+    const start = Date.now();
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(start + 1000);
+  }
   await page.goto(url);
   await page.waitForSelector('#app[data-screen]');
   return {
@@ -131,5 +136,21 @@ export async function playForm(page){
   await page.fill('#dob', '30000');
   await page.fill('#password', 'myreindeer7');
   await page.click('button.send');
+  await page.waitForSelector('.interlude');
+}
+
+// Finale: with Playwright's fake clock, keep putting stolen ornaments back until the 30 s are over.
+export const onTree = page => page.locator('.slot[data-filled="1"]').count();
+export const inSack = page => page.locator('button.ornament.in-sack').count();
+export async function returnAll(page){
+  // Ornaments pile up in the sack; force taps whichever one is on top, as a finger would.
+  for (let i = 0; i < 12 && await inSack(page); i++) await page.click('button.ornament.in-sack >> nth=0', { force: true });
+}
+export async function playFinale(page, { clock = true } = {}){
+  for (let t = 0; t < 40000 && !(await page.$('.interlude')); t += 500){
+    if (clock) await page.clock.runFor(500); else await page.waitForTimeout(500);
+    if (await page.$('.interlude')) break;
+    await returnAll(page);
+  }
   await page.waitForSelector('.interlude');
 }

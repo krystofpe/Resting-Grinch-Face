@@ -52,6 +52,7 @@ button, input{ font:inherit; color:inherit; }
 button{ cursor:pointer; touch-action:manipulation; }
 :focus-visible{ outline:3px solid var(--gold); outline-offset:3px; }
 img{ display:block; max-width:100%; }
+[hidden]{ display:none !important; }
 
 #app{ position:relative; isolation:isolate; width:100%; max-width:430px; min-height:100dvh;
   display:flex; flex-direction:column; gap:16px; overflow-x:hidden;
@@ -202,6 +203,31 @@ img{ display:block; max-width:100%; }
 .rules svg{ flex:none; }
 .wish-form .primary{ height:56px; font-size:20px; }
 
+/* level: finale */
+.time-row{ display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:600; }
+.time-row .label{ font-size:15px; }
+.time-track{ flex:1 1 0; height:16px; border-radius:8px; background:var(--pine-deep); overflow:hidden; }
+.time-bar{ height:100%; border-radius:8px; background:var(--gold); }
+.time-left{ font-size:18px; min-width:2.4em; text-align:right; font-variant-numeric:tabular-nums; }
+.finale-stage{ position:relative; flex:1 1 auto; display:flex; flex-direction:column; gap:8px; align-items:center; }
+.finale-stage .chip-tree{ align-self:flex-start; }
+.finale-scene{ width:min(100%, calc((100dvh - 360px) * 0.852)); min-width:250px; aspect-ratio:358 / 420; margin-top:auto; }
+.finale-grump{ position:absolute; left:57%; top:45.7%; width:41.9%; }
+.slot{ position:absolute; width:8.38%; height:7.14%; border:2.5px dashed rgba(255, 246, 229, .85); border-radius:50%; pointer-events:none; }
+.slot[data-filled="1"]{ visibility:hidden; }
+.ornament{ position:absolute; z-index:2; width:12.29%; height:11.43%; padding:0; margin:0; border:0; background:transparent;
+  display:flex; align-items:center; justify-content:center; touch-action:none;
+  transition:left .5s linear, top .5s cubic-bezier(.3, -.8, .6, 1); }
+.ornament svg{ width:68%; height:auto; pointer-events:none; }
+.ornament.on-tree{ cursor:default; }
+.ornament.in-sack{ cursor:grab; }
+.ornament.dragging{ transition:none; z-index:5; cursor:grabbing; transform:scale(1.15); }
+.finale-over{ position:absolute; inset:0; z-index:6; display:flex; align-items:center; justify-content:center; }
+.over-card{ width:min(100%, 320px); background:var(--cream); color:var(--ink); border-radius:var(--radius-card); padding:22px 20px;
+  text-align:center; display:flex; flex-direction:column; gap:14px; box-shadow:0 10px 30px rgba(0, 0, 0, .3); }
+.over-card h2{ margin:0; font-family:var(--font-display); font-weight:600; font-size:26px; }
+.over-card .primary{ margin:0; }
+
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{ animation-duration:1ms !important; animation-iteration-count:1 !important; transition-duration:0s !important; transition-delay:0s !important; }
 }
@@ -322,7 +348,30 @@ const CONFIG = {
       defeated: 'Form accepted. Somehow.',
     },
   },
-  finale:   { doneTitle: 'Tree saved',        quips: { intro: 'Ornaments are a privilege, not a right. These are mine now.', idle: [], defeated: 'Keep your shiny balls. I am going home.' } },
+  finale: {
+    ornaments: 10,            // fixed by the drawing: ten spots on the tree
+    durationMs: 30000,
+    stealEveryMs: 1600,       // he takes one ornament this often...
+    stealEveryLateMs: 1200,   // ...and faster in the second half
+    winAtLeast: 5,            // ornaments on the tree when time runs out
+    slowdownPerLoss: 0.4,     // each lost round makes him 40 % slower
+    giveUpAfterLosses: 2,     // fuse: the round after this many losses counts as a win even if lost
+    giveUpDelayMs: 1400,
+    dropPx: 80,               // a dragged ornament snaps to an empty spot within this distance
+    doneTitle: 'Tree saved',
+    labels: { timeLeft: 'Time left', onTree: 'On the tree ', hint: 'Drag ornaments out of his sack and back onto the tree.',
+      ornament: 'Ornament in his sack. Tap or drag it back to the tree.', lostTitle: 'Time is up', retry: 'Try again' },
+    quips: {
+      intro: 'Ornaments are a privilege, not a right. These are mine now.',
+      steal: ['Mine.', 'This one is shiny. Mine.', 'Into the sack you go.', 'Finders keepers.', 'I am redecorating. Minimalism.'],
+      returned: ['Hey. That was mine.', 'Put that back. In my sack.', 'Rude.'],
+      lost: 'Ha. A bare tree. Want to lose again?',
+      retry: 'Again? Fine. I will go slower. Do not tell anyone.',
+      giveUp: 'Fine. My sack has a hole in it anyway.',
+      idle: [],
+      defeated: 'Keep your ornaments. I am going home.',
+    },
+  },
 
   end: {
     quip: 'Fine. You win. Christmas can stay. Tell no one I smiled.',
@@ -972,12 +1021,195 @@ const FORM = { mood: 'talking', mount(root, api){
   invalid(wish, false); invalid(dob, false); invalid(pw, false);
 } };
 
+// Level 5: his sack, your tree, thirty seconds. Positions come from scene-finale-tree.svg and scene-finale-sack.svg.
+const FINALE_VIEW = [0, 0, 358, 420];
+const SLOTS = [[110, 150], [148, 158], [86, 236], [128, 250], [170, 234], [58, 338], [100, 352], [146, 346], [192, 336], [128, 302]];
+const SACK_SPOTS = [[266, 322], [296, 320], [281, 330], [252, 330], [310, 328], [244, 318], [318, 316], [274, 312], [290, 310], [260, 308]];
+const ORNAMENT_COLORS = ['#D9503F', '#F4B942', '#F4B942', '#FFF1C9', '#D9503F', '#D9503F', '#F4B942', '#D9503F', '#FFF1C9', '#FFF1C9'];
+const pct = (v, total) => `${v / total * 100}%`;
+function finaleTree(){
+  const tier = (pts, fill) => s('polygon', { points: pts, fill, stroke: fill, 'stroke-width': 18, 'stroke-linejoin': 'round' });
+  return s('svg', { viewBox: FINALE_VIEW.join(' '), 'aria-hidden': 'true' },
+    s('ellipse', { cx: 128, cy: 410, rx: 120, ry: 10, fill: 'var(--pine-light)' }),
+    s('rect', { x: 116, y: 372, width: 24, height: 36, rx: 6, fill: '#7A5234' }),
+    tier('128,190 236,378 20,378', '#255D4C'), tier('128,122 208,282 48,282', '#2C6B58'), tier('128,62 186,186 70,186', '#327A64'),
+    s('circle', { cx: 128, cy: 48, r: 24, fill: 'var(--gold)', opacity: 0.2 }),
+    s('polygon', { points: '128.0,33.0 132.1,42.3 142.3,43.4 134.7,50.2 136.8,60.1 128.0,55.0 119.2,60.1 121.3,50.2 113.7,43.4 123.9,42.3',
+      fill: 'var(--gold)', stroke: 'var(--gold)', 'stroke-width': 4, 'stroke-linejoin': 'round' }));
+}
+function finaleSack(){
+  const stitch = d => s('path', { d, fill: 'none', stroke: '#8A6540', 'stroke-width': 3, 'stroke-linecap': 'round' });
+  return s('svg', { viewBox: FINALE_VIEW.join(' '), 'aria-hidden': 'true' },
+    s('ellipse', { cx: 281, cy: 330, rx: 36, ry: 10, fill: '#8A6540' }),
+    s('path', { d: 'M245 332 C230 354 226 398 242 412 L320 412 C336 398 332 354 317 332 C306 340 256 340 245 332 Z', fill: '#B98D5B' }),
+    stitch('M262 372 l8 8 M270 372 l-8 8'), stitch('M296 386 l8 8 M304 386 l-8 8'));
+}
+function ornamentSvg(color){
+  return s('svg', { viewBox: '0 0 30 34', 'aria-hidden': 'true' },
+    s('rect', { x: 11, y: 0, width: 8, height: 7, rx: 2, fill: 'var(--gold-deep)' }),
+    s('circle', { cx: 15, cy: 20, r: 13, fill: color }),
+    s('circle', { cx: 11, cy: 16, r: 3, fill: '#FFFFFF', opacity: 0.5 }));
+}
+
+const FINALE = { mood: 'angry', mount(root, api){
+  const C = CONFIG.finale, Q = C.quips, L = C.labels, n = C.ornaments, [, , VW, VH] = FINALE_VIEW;
+  let state = 'playing', elapsed = 0, last = performance.now(), nextSteal = 0, losses = 0, returns = 0, drag = null, justDragged = false;
+  const slotOrn = Array(n).fill(null), sackUsed = Array(SACK_SPOTS.length).fill(false);
+
+  const bar = h('div', { class: 'time-bar' });
+  const track = h('div', { class: 'time-track', role: 'progressbar', 'aria-label': L.timeLeft, 'aria-valuemin': 0, 'aria-valuemax': C.durationMs / 1000 }, bar);
+  const timeLeft = h('div', { class: 'time-left' });
+  const clockIcon = s('svg', { viewBox: '0 0 22 22', width: 22, height: 22, 'aria-hidden': 'true' },
+    s('circle', { cx: 11, cy: 11, r: 8.5, fill: 'none', stroke: 'var(--cream)', 'stroke-width': 2.2 }),
+    s('path', { d: 'M11 6.5 L11 11 L14.2 13', fill: 'none', stroke: 'var(--cream)', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  const chip = h('div', { class: 'chip chip-tree' });
+  const scene = h('div', { class: 'scene finale-scene' });
+  const slots = SLOTS.map(([x, y], i) => h('div', { class: 'slot', dataset: { i, filled: '1' }, style: `left:${pct(x - 15, VW)};top:${pct(y - 15, VH)}` }));
+  const over = h('div', { class: 'finale-over', hidden: true });
+  scene.append(finaleTree(), ...slots, h('img', { class: 'finale-grump', src: grumpSrc('angry'), alt: '' }), finaleSack());
+  root.dataset.state = state;
+  root.append(
+    h('div', { class: 'time-row' }, clockIcon, h('div', { class: 'label', text: L.timeLeft }), track, timeLeft),
+    h('div', { class: 'finale-stage' }, chip, scene, over),
+    h('p', { class: 'hint', text: L.hint }));
+
+  const orns = SLOTS.map((_, i) => {
+    const o = { i, where: 'tree', slot: i, spot: -1 };
+    o.el = h('button', { class: 'ornament', type: 'button' }, ornamentSvg(ORNAMENT_COLORS[i % ORNAMENT_COLORS.length]));
+    o.el.addEventListener('pointerdown', e => {
+      justDragged = false;
+      if (state !== 'playing' || o.where !== 'sack') return;
+      e.preventDefault();
+      try { o.el.setPointerCapture(e.pointerId); } catch {}
+      drag = { o, x0: e.clientX, y0: e.clientY, moved: false };
+    });
+    o.el.addEventListener('pointermove', e => {
+      if (!drag || drag.o !== o) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+      drag.moved = true;
+      o.el.classList.add('dragging');
+      const r = scene.getBoundingClientRect(), b = o.el.getBoundingClientRect();
+      o.el.style.left = `${(e.clientX - r.left - b.width / 2) / r.width * 100}%`;
+      o.el.style.top = `${(e.clientY - r.top - b.height / 2) / r.height * 100}%`;
+    });
+    const drop = e => {
+      if (!drag || drag.o !== o) return;
+      const moved = drag.moved;
+      drag = null;
+      o.el.classList.remove('dragging');
+      if (!moved) return;
+      justDragged = true;
+      const slot = e && e.type === 'pointerup' ? nearestEmpty(e.clientX, e.clientY) : -1;
+      if (slot >= 0 && state === 'playing') putBack(o, slot); else place(o);
+    };
+    o.el.addEventListener('pointerup', drop);
+    o.el.addEventListener('pointercancel', drop);
+    o.el.addEventListener('click', () => {
+      if (justDragged){ justDragged = false; return; }
+      if (state !== 'playing' || o.where !== 'sack') return;
+      const empty = slotOrn.flatMap((v, j) => v ? [] : [j]);
+      if (empty.length) putBack(o, empty[rand(empty.length)]);
+    });
+    slotOrn[i] = o;
+    scene.append(o.el);
+    return o;
+  });
+
+  function nearestEmpty(x, y){
+    let best = -1, bestD = C.dropPx;
+    slots.forEach((el, j) => {
+      if (slotOrn[j]) return;
+      const b = el.getBoundingClientRect(), d = Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y);
+      if (d <= bestD){ best = j; bestD = d; }
+    });
+    return best;
+  }
+  function place(o){
+    const [x, y] = o.where === 'tree' ? SLOTS[o.slot] : SACK_SPOTS[o.spot];
+    o.el.style.left = pct(x - 22, VW);
+    o.el.style.top = pct(y - 27, VH);
+    o.el.classList.toggle('on-tree', o.where === 'tree');
+    o.el.classList.toggle('in-sack', o.where === 'sack');
+    if (o.where === 'sack'){ o.el.tabIndex = 0; o.el.removeAttribute('aria-hidden'); o.el.setAttribute('aria-label', L.ornament); }
+    else { o.el.tabIndex = -1; o.el.setAttribute('aria-hidden', 'true'); o.el.removeAttribute('aria-label'); }
+    show();
+  }
+  function show(){
+    slots.forEach((el, j) => { el.dataset.filled = slotOrn[j] ? '1' : '0'; });
+    chip.textContent = `${L.onTree}${slotOrn.filter(Boolean).length} / ${n}`;
+    const left = Math.max(0, C.durationMs - elapsed), secs = Math.ceil(left / 1000);
+    timeLeft.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    bar.style.width = `${left / C.durationMs * 100}%`;
+    track.setAttribute('aria-valuenow', secs);
+  }
+  const interval = () => (elapsed >= C.durationMs / 2 ? C.stealEveryLateMs : C.stealEveryMs) * (1 + C.slowdownPerLoss * losses);
+  function steal(){
+    const full = slotOrn.flatMap((v, j) => v ? [j] : []);
+    if (!full.length) return;
+    const j = full[rand(full.length)], o = slotOrn[j];
+    slotOrn[j] = null;
+    o.where = 'sack';
+    o.spot = sackUsed.indexOf(false);
+    sackUsed[o.spot] = true;
+    place(o);
+    api.quip(Q.steal, 'smug');
+    api.sound('steal');
+  }
+  function putBack(o, j){
+    if (o.spot >= 0) sackUsed[o.spot] = false;
+    o.where = 'tree'; o.slot = j; o.spot = -1;
+    slotOrn[j] = o;
+    place(o);
+    api.sound('tap');
+    if (++returns % 3 === 1) api.quip(Q.returned, 'angry');
+  }
+  function finish(){
+    if (drag){ const o = drag.o; drag = null; o.el.classList.remove('dragging'); place(o); }
+    const kept = slotOrn.filter(Boolean).length;
+    if (kept >= C.winAtLeast){ state = root.dataset.state = 'won'; api.sound('win'); api.done(); return; }
+    losses++;
+    api.sound('bad');
+    if (losses > C.giveUpAfterLosses){ state = root.dataset.state = 'won'; api.say(Q.giveUp, 'defeated'); api.after(C.giveUpDelayMs, api.done); return; }
+    state = root.dataset.state = 'lost';
+    api.say(Q.lost, 'smug');
+    over.replaceChildren(h('div', { class: 'over-card' }, h('h2', { text: L.lostTitle }),
+      h('button', { class: 'primary retry', type: 'button', text: L.retry, on: { click: retry } })));
+    over.hidden = false;
+    over.querySelector('.retry').focus({ preventScroll: true });
+  }
+  function retry(){
+    if (state !== 'lost') return;
+    over.hidden = true; over.replaceChildren();
+    sackUsed.fill(false);
+    orns.forEach(o => { o.where = 'tree'; o.slot = o.i; o.spot = -1; slotOrn[o.i] = o; place(o); });
+    elapsed = 0; last = performance.now(); nextSteal = interval();
+    state = root.dataset.state = 'playing';
+    api.say(Q.retry, 'angry');
+    show();
+  }
+  function tick(){
+    const now = performance.now();
+    if (state !== 'playing' || document.hidden){ last = now; return; }
+    elapsed += now - last;
+    last = now;
+    while (state === 'playing' && elapsed >= nextSteal && nextSteal < C.durationMs){ steal(); nextSteal += interval(); }
+    show();
+    if (elapsed >= C.durationMs) finish();
+  }
+  const onVisible = () => { last = performance.now(); };
+  document.addEventListener('visibilitychange', onVisible);
+  orns.forEach(place);
+  nextSteal = interval();
+  api.every(50, tick);
+  return () => document.removeEventListener('visibilitychange', onVisible);
+} };
+
 const LEVELS = {
   gift: GIFT,
   question: QUESTION,
   lights: LIGHTS,
   form: FORM,
-  finale: placeholder('angry'),
+  finale: FINALE,
 };
 
 /* ───────────────────────── 7. Start-up ───────────────────────── */
