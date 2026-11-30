@@ -17,7 +17,7 @@ await runTests({
     assert.equal(await screen(page), 'question');
     assert.equal(await page.textContent('.chip-missed'), 'Missed taps: 1');
     const after = await box(page, 'button.yes');
-    assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 40, 'Yes moved');
+    assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 40, `Yes moved: ${JSON.stringify({ before, after, arena: await box(page, '.arena'), style: await page.getAttribute('button.yes', 'style') })}`);
     assert.ok(inside(after, await box(page, '.arena')), 'Yes stays inside the play area');
     assert.ok(cfg.quips.escape.includes(await bubble(page)));
     g.clean(); await g.close();
