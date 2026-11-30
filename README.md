@@ -1,51 +1,55 @@
 # Resting Grinch Face
 
-Vánoční mini hra do mobilu jako dárek. Antivánoční morous sabotuje pět levelů, hráčka brání Vánoce a na konci dostane přání.
-Hra je anglicky, hraje se na výšku palcem a je otravná, ale vždycky dohratelná: každý level má skrytou pojistku.
+A Christmas mini game for phones, made as a gift. An anti-Christmas grump sabotages five levels, the player defends
+Christmas, and at the end she gets a wish.
+The game is played in portrait with one thumb. It is annoying but always finishable: every level has a hidden fuse.
 
-| Krok | Co se děje | Pojistka |
+Play it: https://krystofpe.github.io/Resting-Grinch-Face/
+
+| Step | What happens | Fuse |
 | --- | --- | --- |
-| Intro | Hráčka napíše své jméno („Dear ___,“) a stiskne Start. | Prázdné jméno: první Start jen hláška, druhý pustí dál. |
-| 1. Gift | Krabice v krabici, stuha s uzly, které morous znovu zatahuje, captcha „Select all the reindeer“. | Uzly nejvýš 2× znovu, captcha povolí po 3 chybách. |
-| 2. Question | „Have you been good this year?“ Tlačítko Yes utíká. | Po 8 únicích nebo 30 s se Yes unaví. |
-| 3. Lights | Každá opravená žárovka zhasne jinou. | Po 8 opravách nebo 40 s morous přestane. |
-| 4. Wish form | Přání max 12 znaků, datum narození jedním posuvníkem, heslo se sobem. | Po 4 neúspěšných odesláních formulář přijme. |
-| 5. Finale | 30 s: morous krade ozdoby do pytle, hráčka je vrací na stromek. Výhra = aspoň 5 z 10. | Po 2 prohrách se třetí prohra počítá jako výhra. |
-| The end | Morous s čepicí a karta „Merry Christmas, [jméno]“ s přáním. | |
+| Intro | The player types her name ("Dear ___,") and presses Start. | Empty name: the first Start only earns a remark, the second lets her through. |
+| 1. Gift | A box in a box, a ribbon with knots the grump keeps retying, a "Select all the reindeer" captcha. | Knots are retied twice at most; the captcha gives up after 3 wrong tries. |
+| 2. Question | "Have you been good this year?" The Yes button runs away. | Yes gets tired after 8 escapes or 30 s. |
+| 3. Lights | Every bulb she fixes puts another one out. | The grump stops after 8 fixes or 40 s. |
+| 4. Wish form | A wish of 12 characters at most, a date of birth on one slider, a password with a reindeer in it. | The form is accepted after 4 failed sends. |
+| 5. Finale | 30 s: the grump steals ornaments into his sack, she puts them back on the tree. At least 5 of 10 wins. | After 2 lost rounds, the third counts as a win even if lost. |
+| The end | The grump in a Santa hat and a "Merry Christmas, [name]" card with the wish. | |
 
-Postup se ukládá do prohlížeče (localStorage), po zavření hra pokračuje od začátku rozehraného levelu. Zvuky jsou ve výchozím stavu vypnuté (tlačítko vpravo nahoře).
-Na počítači se hra kreslí uvnitř rámečku telefonu, na telefonu zabírá celou obrazovku.
+Progress is saved in the browser (localStorage); after closing, the game carries on from the start of the level she was on.
+Sound is off by default (the button at the top right).
+On a computer the game is drawn inside a phone frame; on a phone it fills the screen.
 
-## Úprava textů a obtížnosti
+## Changing the texts and the difficulty
 
-Všechny texty (hlášky, přání, podpis, popisky) a čísla (počty pokusů, časy) jsou v objektu `CONFIG` na začátku skriptu v `index.html`.
-Přání a podpis jsou v `CONFIG.wish`. Po úpravě spusť `npm test`: testy čtou hodnoty z `CONFIG`, takže změna čísla je nerozbije.
+Every text (the grump's lines, the wish, the signature, labels) and every number (tries, times) is in the `CONFIG` object
+at the top of the script in `index.html`. The wish and the signature are in `CONFIG.wish`.
+Run `npm test` after a change: the tests read their values from `CONFIG`, so changing a number does not break them.
 
-## Lokálně
+## Running it locally
 
 ```bash
 npm install
-npx playwright install chromium   # jednou
-npm run serve                     # http://127.0.0.1:8080, PORT=... pro jiný port
-npm test                          # všechny testy (asi 1 minuta), screenshoty v tests/output/
+npx playwright install chromium   # once
+npm run serve                     # http://127.0.0.1:8080, PORT=... for another port
+npm test                          # all tests (about 2 minutes), screenshots in tests/output/
 ```
 
-`npm run serve` poslouchá jen na 127.0.0.1, na telefonu se tedy nejsnáz hraje z GitHub Pages.
+`npm run serve` listens on 127.0.0.1 only, so the easiest way to play on a phone is the GitHub Pages address above.
 
-## Publikace
+## Publishing
 
-Push do `main` spustí `.github/workflows/pages.yml`: nejdřív testy, pak se `index.html` a `assets/` publikují na GitHub Pages.
-Jednorázově v repu: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-Adresa pak bude `https://krystofpe.github.io/Resting-Grinch-Face/`.
+A push to `main` runs `.github/workflows/pages.yml`: the tests first, then `index.html` and `assets/` are published to
+GitHub Pages. One-time setup in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-## Soubory
+## Files
 
 ```
-index.html                  celá hra: CSS a jeden skript, CONFIG nahoře
-assets/grump/               morous v pěti náladách (SVG z návrhu)
-assets/illustrations/       ikony captcha, parohy, odznak, scény (SVG z návrhu)
-assets/fonts/               Fredoka a Nunito (SIL Open Font License)
-docs/design/                vizuální návrh (handoff)
-docs/superpowers/           design hry a implementační plán
-tests/                      Playwright testy, tests/helpers/ (server a pomocné funkce)
+index.html                  the whole game: CSS and one script, CONFIG at the top
+assets/grump/               the grump in five moods (SVG from the design)
+assets/illustrations/       captcha icons, antlers, the badge, scenes (SVG from the design)
+assets/fonts/               Fredoka and Nunito (SIL Open Font License)
+docs/design/                the visual design handoff
+docs/superpowers/           the game design and the implementation plan
+tests/                      Playwright tests, tests/helpers/ (server and helpers)
 ```

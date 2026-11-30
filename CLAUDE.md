@@ -4,7 +4,8 @@ A Christmas mini game for phones, made as a gift: a grumpy anti-Christmas charac
 sabotages five levels, the player defends Christmas, and the last screen is the author's wish.
 One static `index.html` plus `assets/` (SVG, fonts): no build step, no runtime dependencies, nothing loaded from other sites.
 
-Design doc: `docs/superpowers/specs/2026-11-30-resting-grinch-face-design.md` (Czech; overrides `docs/design/HANDOFF.md`).
+Design doc: `docs/superpowers/specs/2026-11-30-resting-grinch-face-design.md` (overrides `docs/design/HANDOFF.md`, the
+author's original handoff, which is in Czech).
 Visual source of truth: `docs/design/screens/*.html` and `docs/design/screenshots/`.
 
 ## Commands
@@ -19,7 +20,8 @@ Screenshots go to `tests/output/` (gitignored); look at them after any UI change
 Push to `main` runs `.github/workflows/pages.yml`: tests, then `index.html` + `assets/` to GitHub Pages.
 
 ## Rules decided with the author (keep them unless asked)
-- **English** in the game. The player types her own name on the intro; it is not taken from the URL.
+- **English everywhere**: the game, README, docs, code comments and commit messages (the author chats in Czech, the
+  repository stays English). The player types her own name on the intro; it is not taken from the URL.
 - **The grump has no name**: bubbles have no label, texts never name him. "Grinch" appears only in the title.
 - **Annoying but always finishable**: every level has a hidden fuse, see the table in README.md. Never add a way to get stuck.
 - **All texts and all numbers live in `CONFIG`** at the top of the script. Code reads them only from there.

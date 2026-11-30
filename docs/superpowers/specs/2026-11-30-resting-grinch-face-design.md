@@ -1,220 +1,233 @@
 # Resting Grinch Face: design
 
-Datum: 2026-11-30. Vizuální předloha: `docs/design/` (HANDOFF.md, screens, screenshots, assets, design-tokens.css).
-Kde se tento dokument a HANDOFF.md liší, platí tento dokument.
+Date: 2026-11-30. Visual reference: `docs/design/` (HANDOFF.md, screens, screenshots, assets, design-tokens.css).
+Where this document and HANDOFF.md differ, this document wins.
 
-## Proč a pro koho
+## Why and for whom
 
-Vtipný vánoční dárek pro kamarádku, která miluje Vánoce. Autor je nesnáší a ve hře vystupuje jako antivánoční
-morous (karikatura autora), který jí sabotuje každý level. Ona Vánoce brání. Na konci morous uzná porážku a následuje
-autorovo upřímné přání. Hraje se jednou nebo dvakrát na telefonu z odkazu, který jí autor pošle.
+A funny Christmas gift for a friend who loves Christmas. The author can't stand it and appears in the game as an
+anti-Christmas grump (a caricature of himself) who sabotages every level. She defends Christmas. At the end the grump
+admits defeat and the author's sincere wish follows. It is played once or twice on a phone, from a link the author sends.
 
-## Cíle
+## Goals
 
-- Pět sabotovaných levelů: Gift, Question, Lights, Wish form, Finale. Před nimi úvod, za nimi závěr s přáním.
-- **Otravné, ale vždy dohratelné.** Každý level má skrytou pojistku (po N pokusech nebo X sekundách morous unaveně
-  povolí), takže se nikdo nezasekne.
-- Všechny texty (hlášky, přání, názvy, popisky) a obtížnost (počty, časy) v jednom objektu `CONFIG` nahoře ve skriptu.
-  Hlášky jsou ukázkové, autor si je přepíše.
-- Postup přežije zavření prohlížeče.
+- Five sabotaged levels: Gift, Question, Lights, Wish form, Finale. An intro before them, the end with the wish after.
+- **Annoying but always finishable.** Every level has a hidden fuse (after N tries or X seconds the grump wearily gives
+  in), so nobody gets stuck.
+- Every text (the grump's lines, the wish, names, labels) and the difficulty (counts, times) in one `CONFIG` object at
+  the top of the script. The lines are samples; the author will rewrite them.
+- Progress survives closing the browser.
 
-## Ne-cíle
+## Non-goals
 
-- Žádný backend, účty, žebříček, sdílení výsledků.
-- Žádná známá hudba, žádné cizí postavy. Slovo „Grinch“ jen v názvu hry.
-- Desktop není cílová platforma (musí fungovat, ale ladí se na telefon na výšku).
+- No backend, accounts, leaderboard or sharing of results.
+- No well-known music, no characters from elsewhere. The word "Grinch" appears only in the game's title.
+- Desktop is not the target platform (it must work, but the game is tuned for a phone in portrait).
 
-## Anti-cíle (selhání, i kdyby to technicky fungovalo)
+## Anti-goals (failures even if it technically works)
 
-- Hráčka se v nějakém levelu zasekne nebo neví, co dělat.
-- Hra něco načítá z cizích webů nebo potřebuje build.
-- Texty jsou rozeseté po kódu, takže je autor nedokáže přepsat.
+- The player gets stuck in a level or does not know what to do.
+- The game loads something from other sites or needs a build step.
+- Texts are scattered through the code, so the author cannot rewrite them.
 
-## Omezení
+## Constraints
 
-- Jeden statický `index.html` (CSS + jeden skript) + `assets/` (SVG, fonty). Bez buildu a bez závislostí za běhu.
-- GitHub Pages přes GitHub Actions: push do `main` spustí testy a pak publikuje `index.html` + `assets/`
-  (workflow jako v Tobble). Jednorázově v repu: Settings → Pages → Source: GitHub Actions.
-- `npm test` = Playwright testy, `npm run serve` = lokální hraní. Node ≥ 20, `playwright` jako jediná devDependency.
-- Jazyk hry **angličtina**. Mobile-first, na výšku, dotyk, palcem jedné ruky.
-- Fonty Fredoka a Nunito hostované v `assets/fonts/` (zkopírované z Tobble, OFL), ne z Google Fonts.
+- One static `index.html` (CSS + one script) + `assets/` (SVG, fonts). No build and no runtime dependencies.
+- GitHub Pages through GitHub Actions: a push to `main` runs the tests and then publishes `index.html` + `assets/`
+  (the same workflow as Tobble). One-time setup in the repository: Settings → Pages → Source: GitHub Actions.
+- `npm test` = the Playwright tests, `npm run serve` = playing locally. Node ≥ 20, `playwright` as the only devDependency.
+- The game is in **English**. Mobile-first, portrait, touch, one thumb.
+- The fonts Fredoka and Nunito are hosted in `assets/fonts/` (copied from Tobble, OFL), not loaded from Google Fonts.
 
-## Přístupy
+## Approaches
 
-1. **Jeden `index.html` s vanilla JS, obrazovky jako sekce, stav v jednom objektu** (zvoleno). Stejné jako Tobble,
-   splňuje „žádný build, žádné závislosti“, autor se v tom vyzná.
-2. Malý framework (Preact/Alpine) přibalený do `assets/`: pohodlnější šablony, ale přidává závislost a nic zásadního
-   nepřináší pro sedm obrazovek.
-3. Canvas/herní engine: zbytečné pro hru z tlačítek a SVG, horší přístupnost (skutečné `<button>`) a testovatelnost.
+1. **One `index.html` with vanilla JS, screens as sections, state in one object** (chosen). The same as Tobble, meets
+   "no build, no dependencies", and the author knows his way around it.
+2. A small framework (Preact/Alpine) bundled into `assets/`: nicer templates, but it adds a dependency and brings
+   nothing essential for seven screens.
+3. Canvas or a game engine: unnecessary for a game made of buttons and SVG, worse accessibility (real `<button>`s) and
+   harder to test.
 
-Jediný rozumný je 1; technika byla zadaná.
+Only 1 is sensible; the technique was given.
 
-## Co rozhodl autor
+## What the author decided
 
-- Hra v angličtině, texty z návrhu jsou výchozí znění.
-- Jméno si hráčka zvolí sama v poli na úvodu („Dear [your name],“), použije se na závěrečné kartě.
-- Morous se nemusí nijak jmenovat: bubliny **nemají štítek „THE GRUMP“** a texty ho nenazývají jménem.
-- Pořadí levelů, mechaniky z původního zadání (viz níže), pojistky, `CONFIG`, localStorage, zvuky volitelné
-  a výchozí vypnuté, žádná známá hudba.
+- The game is in English; the texts from the design are the default wording.
+- The player chooses her own name in the field on the intro ("Dear [your name],"); it is used on the last card.
+- The grump needs no name: bubbles have **no "THE GRUMP" label** and the texts never call him by a name.
+- The order of the levels, the mechanics from the original brief (below), the fuses, `CONFIG`, localStorage, sound
+  optional and off by default, no well-known music.
+- The repository is in English too: README, this document, the plan, code comments and commit messages.
 
-## Obrazovky a chování
+## Screens and behaviour
 
-Číslování 1–7 odpovídá ukazateli postupu (řetěz 7 žárovek + pilulka `n/7`).
-Morous má pět nálad (`assets/grump/grump-*.svg`): angry, smug, talking, defeated, santa.
+The numbers 1–7 match the progress indicator (a chain of 7 bulbs + an `n/7` pill).
+The grump has five moods (`assets/grump/grump-*.svg`): angry, smug, talking, defeated, santa.
 
-### Společné
+### Shared
 
-- Ukazatel postupu nahoře, vedle pilulky malé tlačítko zvuku (ikona, výchozí vypnuto).
-- Bublina: kulatý avatar 76 px s aktuální náladou + krémová bublina, bez štítku. Hláška se mění při událostech
-  (chyba, únik, krádež…). Když se 8 s nic nestalo, morous řekne náhodnou „nudnou“ hlášku daného levelu
-  (`CONFIG.idleMs`).
-- **Mezihra po levelu** (moje volba): avatar přepne na defeated, bublina řekne hlášku „prohry“ levelu, další žárovka
-  v ukazateli se rozsvítí a objeví se tlačítko `Next`. Až pak další level.
-- Rozvržení: šířka 100 %, max 430 px, výška `100dvh`, vystředěno. Žádný vodorovný posuv od 320 do 480 px.
-  Dotykové cíle ≥ 56 px tam, kde to obrazovka dovolí. Skutečné `<button>`/`<input>` s popisky.
-  `prefers-reduced-motion` vypne přelety a skoky (prvky se jen přesunou bez animace).
+- The progress indicator at the top, and next to the pill a small sound button (an icon, off by default).
+- The bubble: a round 76 px avatar in the current mood + a cream bubble, no label. The line changes on events
+  (a mistake, an escape, a theft…). When nothing has happened for 8 s, the grump says a random "bored" line of that
+  level (`CONFIG.idleMs`).
+- **A card after each level** (my call): the avatar switches to defeated, the bubble says the level's "defeat" line,
+  the next bulb in the indicator lights up and a `Next` button appears. Only then the next level.
+- Layout: 100 % wide, 430 px at most, as tall as the screen, centred. No sideways scroll from 320 to 480 px.
+  Touch targets ≥ 56 px where the screen allows. Real `<button>`/`<input>` with labels.
+  `prefers-reduced-motion` turns off flights and jumps (things move without animation).
+- **Tap guard:** for `CONFIG.tapGuardMs` (450 ms) after a screen or a card appears, taps are ignored, so a double tap
+  on `Next`, `Verify` or `Send wish` cannot land on the next screen.
 
-### 1. Intro (nálada angry)
+### 1. Intro (mood: angry)
 
-- Titul, velký morous s odznakem „Christmas cancelled“, bublina pod ním s polem pro jméno:
-  `Dear [your name],` / `Christmas is cancelled this year. I checked. Please do not press Start.`, tlačítko `Start`,
-  popisek `Five sabotaged levels stand between you and Christmas.`
-- Jméno se z URL nebere (rozhodl autor); pole je na začátku prázdné, po obnovení stránky se vyplní uloženým jménem.
-- Prázdné jméno: první `Start` jen hláška a fokus do pole; druhý `Start` pustí dál a na konci se použije
-  `CONFIG.fallbackName` („friend“). Jméno max 24 znaků, ořezané.
+- The title, a big grump with the "Christmas cancelled" badge, and under him a bubble with the name field:
+  `Dear [your name],` / `Christmas is cancelled this year. I checked. Please do not press Start.`, the `Start` button,
+  and the caption `Five sabotaged levels stand between you and Christmas.`
+- The name is not taken from the URL (the author's decision); the field starts empty and, after a reload, is filled
+  with the saved name.
+- An empty name: the first `Start` only earns a remark and puts the focus in the field; the second `Start` lets her
+  through and the last card uses `CONFIG.fallbackName` ("friend"). The name is 24 characters at most, trimmed.
 
-### 2. Gift (nálada smug)
+### 2. Gift (mood: smug)
 
-- **Krabice:** 3 krabice v sobě (`CONFIG.gift.boxes`). Klepnutí otevře krabici, víko odletí, uvnitř je menší.
-  Štítek `Boxes opened: n`.
-- **Stuha:** nejmenší krabici drží stuha se 3 uzly (`knots`), každý se povolí po 4 klepnutích (`tapsPerKnot`).
-  Po povolení uzlu ho morous s pravděpodobností `retieChance` znovu zatáhne, nejvýš `maxReties`× za level
-  (= pojistka, uzlů nepřibývá donekonečna). Štítek `Knots left: n`.
-- **Captcha:** vyjede karta `Select all the reindeer` / `Gift security check. Elves get nothing.`, mřížka 3×3:
-  4 sobi + stromek, rukavice, dárek, hvězda a morous s parohy (`grump-smug` + `overlay-antlers`), ten není sob.
-  Dlaždice jsou přepínače (zaškrtnutí jako v návrhu). `Verify` projde jen přesně se 4 soby; jinak hláška a zamíchání.
-  **Pojistka:** po `captchaGiveUpAfter` = 3 špatných ověřeních morous povolí.
+- **Boxes:** 3 nested boxes (`CONFIG.gift.boxes`). A tap opens a box, the lid flies off, and inside is a smaller one.
+  The chip says `Boxes opened: n`.
+- **Ribbon:** the smallest box is held by a ribbon with 3 knots (`knots`); each comes loose after 4 taps
+  (`tapsPerKnot`). After a knot comes loose, the grump reties it with probability `retieChance`, at most `maxReties`
+  times per level (= the fuse; the knots cannot grow forever). The chip says `Knots left: n`.
+- **Captcha:** a card slides up, `Select all the reindeer` / `Gift security check. Elves get nothing.`, with a 3×3 grid:
+  4 reindeer + a tree, a mitten, a gift, a star and the grump wearing antlers (`grump-smug` + `overlay-antlers`), who
+  is not a reindeer. The tiles are toggles (a check mark as in the design). `Verify` passes only with exactly the
+  4 reindeer; otherwise a remark and a reshuffle.
+  **Fuse:** after `captchaGiveUpAfter` = 3 wrong verifications the grump lets it go.
 
-### 3. Question (nálada talking, při úniku smug)
+### 3. Question (mood: talking, smug on an escape)
 
-- Karta `Question 1 of 1` / `Have you been good this year?`, tlačítka `No` a `Yes`, čárkovaný obrys původního místa
-  `Yes`, štítek `Missed taps: n`, nápověda `Tip: the No button stays put.`
-- `Yes` uskočí na náhodné místo v herní ploše, když se ho prst dotkne (`pointerdown`) nebo se k němu myš přiblíží.
-  `No` nic neudělá, jen vyvolá další hlášku ze seznamu.
-- **Pojistka:** po `escapesBeforeTired` = 8 únicích nebo po `tiredAfterMs` = 30 s se `Yes` unaví (zůstane stát,
-  hláška) a jde zmáčknout.
+- A card `Question 1 of 1` / `Have you been good this year?`, the buttons `No` and `Yes`, a dashed outline where `Yes`
+  started, the chip `Missed taps: n`, the hint `Tip: the No button stays put.`
+- `Yes` jumps to a random spot in the play area when a finger touches it or a mouse comes near. It always lands where
+  it can be seen and never on `No`. `No` does nothing but draw another line from the list.
+- **Fuse:** after `escapesBeforeTired` = 8 escapes or after `tiredAfterMs` = 30 s, `Yes` gets tired (it stays put, with
+  a line) and can be pressed.
 
-### 4. Lights (nálada smug)
+### 4. Lights (mood: smug)
 
-- Stromek ze `scene-lights-tree.svg`, 10 žárovek jako tlačítka na souřadnicích ze SVG. Na začátku
-  `startDark` = 2 nesvítí. Štítek `Lit n / 10`, nápověda `Tap a dark bulb to screw it back in.`
-- Klepnutí na zhasnutou ji zašroubuje a rozsvítí. **Každá oprava v tu chvíli zhasne jinou svítící** (morousova ruka
-  ji vyšroubuje, krátká animace), takže počet svítících se opravou nezvedne. Je to záměrně „krtek“ jako útěk `Yes`:
-  dokud morous nepovolí, vyhrát nejde, a to je ten vtip.
-- **Pojistka = konec levelu:** po `fixesBeforeTired` = 8 opravách nebo po `tiredAfterMs` = 40 s se morous unaví,
-  přestane sabotovat a řekne to. Hráčka pak opraví zbylé žárovky; výhra, když svítí všech 10.
-- Moje volba (reviewer upozornil, že s jednou zhasnutou žárovkou a zpožděnou sabotáží by level vyhrálo první
-  klepnutí). Řídím se původním zadáním „opravená žárovka → zhasne jiná“.
+- The tree from `scene-lights-tree.svg`, 10 bulbs as buttons at the coordinates from the SVG. At the start
+  `startDark` = 2 are out. The chip says `Lit n / 10`, the hint `Tap a dark bulb to screw it back in.`
+- A tap on a dark bulb screws it in and lights it. **Every fix puts another lit bulb out at that moment** (the grump's
+  hand unscrews it, a short animation), so a fix does not raise the number lit. It is whack-a-mole on purpose, like the
+  runaway `Yes`: until the grump gives in she cannot win, and that is the joke.
+- **Fuse = the end of the level:** after `fixesBeforeTired` = 8 fixes or after `tiredAfterMs` = 40 s the grump gets
+  tired, stops sabotaging and says so. She then fixes the remaining bulbs; all 10 lit wins.
+- My call (the reviewer pointed out that with one dark bulb and delayed sabotage the first tap would win the level).
+  I follow the original brief: "a fixed bulb → another goes out".
 
-### 5. Wish form (nálada talking)
+### 5. Wish form (mood: talking)
 
-- Karta `Wish to Santa`, odznak `Form 24-B`.
-- `Your wish`: povinné, 1–12 znaků (`wishMax`), pomocný text `12 characters max. Be brief.`, přesah = chyba.
-- `Date of birth`: jeden posuvník přes všechny dny od 1. 1. 1900 po dnešek, výchozí 14 February 1931, popisky
-  `1 Jan 1900` a `Today`. Pravidlo: hodnotou se musí pohnout (výchozí datum neprojde).
-- `Password`: pole s tlačítkem Show. Pravidla se ukazují jako živý seznam se zaškrtnutím:
-  `At least 8 characters`, `Must contain a reindeer` (slovo „reindeer“, bez ohledu na velikost písmen) a až po
-  splnění těchto dvou se objeví třetí `Reindeer need numbers. Add a digit.` Pravidla jsou v `CONFIG` jako
-  seznam {text, test}.
-- `Send wish`: projde, jen když platí vše; chyby komentuje morous v bublině a pole zčervenají.
-- **Pojistka:** po `giveUpAfterSubmits` = 4 neúspěšných odesláních morous formulář přijme.
+- A card `Wish to Santa` with the badge `Form 24-B`.
+- `Your wish`: required, 1–12 characters (`wishMax`), help text `12 characters max. Be brief.`; longer is an error.
+- `Date of birth`: one slider over every day from 1 January 1900 to today, starting on 14 February 1931, with the end
+  labels `1 Jan 1900` and `Today`. The rule: it has to be moved (the starting date does not pass).
+- `Password`: a field with a Show button, drawn as dots but not a real password field, so phones do not offer to
+  generate or save a password. The rules show as a live checklist: `At least 8 characters`,
+  `Must contain a reindeer` (the word "reindeer", any case), and only once these two pass a third appears:
+  `Reindeer need numbers. Add a digit.` The rules live in `CONFIG` as a list of {text, test}.
+- `Send wish`: passes only when everything holds; the grump comments on mistakes in the bubble and the fields turn red.
+- **Fuse:** after `giveUpAfterSubmits` = 4 failed sends the grump accepts the form.
 
-### 6. Finale (nálada angry)
+### 6. Finale (mood: angry)
 
-- `Time left` s ukazatelem a časem `0:30` → `0:00`, štítek `On the tree n / 10`, stromek
-  (`scene-finale-tree.svg`) s 10 místy pro ozdoby, vpravo morous s pytlem (`scene-finale-sack.svg`).
-  Nápověda `Drag ornaments out of his sack and back onto the tree.`
-- Začíná se se všemi 10 ozdobami na stromku. Morous každých `stealEveryMs` (1600 ms, po polovině času 1200 ms)
-  sundá náhodnou ozdobu, ta přeletí po oblouku do pytle.
-- Hráčka ozdobu z pytle přetáhne na stromek, pustí se na nejbližší prázdné místo. Klepnutí na ozdobu v pytli ji
-  vrátí taky (záloha pro přístupnost a pro rychlé hraní).
-- Výhra: po `durationMs` = 30 s visí na stromku aspoň `winAtLeast` = 5 ozdob.
-- Prohra: hláška a tlačítko `Try again`; další pokus je morous o `slowdownPerLoss` = 40 % pomalejší.
-  **Pojistka:** po `giveUpAfterLosses` = 2 prohrách se morous další prohrou nechá porazit (level se počítá jako
-  vyhraný).
+- `Time left` with a bar and the time `0:30` → `0:00`, the chip `On the tree n / 10`, the tree
+  (`scene-finale-tree.svg`) with 10 spots for ornaments, and on the right the grump with his sack
+  (`scene-finale-sack.svg`). The hint: `Drag ornaments out of his sack and back onto the tree.`
+- It starts with all 10 ornaments on the tree. Every `stealEveryMs` (1600 ms, 1200 ms in the second half) the grump
+  takes a random ornament, which flies in an arc into the sack.
+- She drags an ornament from the sack onto the tree; it drops onto the nearest empty spot. A tap on an ornament in the
+  sack puts it back too (a fallback for accessibility and for fast play).
+- The clock and the thefts pause while the game is in the background.
+- A win: after `durationMs` = 30 s at least `winAtLeast` = 5 ornaments hang on the tree.
+- A loss: a remark and a `Try again` button; in the next round the grump is `slowdownPerLoss` = 40 % slower.
+  **Fuse:** after `giveUpAfterLosses` = 2 losses, the grump lets himself be beaten by the next loss (the level counts
+  as won).
 
-### 7. The end (nálada santa, světlá varianta)
+### 7. The end (mood: santa, the light variant)
 
-- Pozadí `--end-ground`, barevné konfety, velký morous s čepicí, tmavá bublina
+- The `--end-ground` background, coloured confetti, a big grump in a Santa hat, a dark bubble:
   `Fine. You win. Christmas can stay. Tell no one I smiled.`
-- Karta `Merry Christmas, [name]` + text přání + podpis z `CONFIG.wish`
-  (výchozí podpis bez jména morouse: `Yours, the one who tried to cancel Christmas`).
-- Malé tlačítko `Play again` smaže postup a vrátí na úvod.
+- A card `Merry Christmas, [name]` + the text of the wish + the signature from `CONFIG.wish`
+  (the default signature does not name the grump: `Yours, the one who tried to cancel Christmas`).
+- A small `Play again` button goes back to the intro; the finished game stays saved until `Start` is pressed again.
 
-## Vzhled (doplněno 2026-11-30 na přání autora: „hezčí, jako Tobble, a s rámečkem mobilu“)
+## Look (added 2026-11-30 at the author's request: "nicer, like Tobble, and with the phone frame")
 
-- **Rámeček telefonu:** na obrazovce širší než 640 px a vyšší než 560 px je hra nakreslená uvnitř telefonu
-  (tmavý rám, kulaté rohy, ostrůvek kamery, boční tlačítko), pod ním poznámka `CONFIG.deskNote`. Displej je 390 px
-  široký a nejvýš 844 px vysoký; delší obrazovky se posouvají uvnitř rámečku, stránka ne. Na telefonu rámeček není.
-- **Materiál jako v Tobble:** jemné tečky plsti na pozadí; krémové věci (bublina, karty, formulář, dlaždice) mají
-  spodní hranu a měkký stín, takže „leží na stole“; závěrečná karta má prošitý okraj.
-- **Sníh:** 22 vloček pomalu padá za obsahem; na závěru padají jako barevné konfety. S omezeným pohybem stojí.
-- **Pohyb jen jako odpověď na akci:** morous poskočí a bublina se nadme, když promluví; špatná captcha a chybný
-  formulář se zatřesou; číslo ve štítku cvakne; po útěku `Yes` zůstane obláček; po dokončení levelu vylétnou konfety
-  a nová žárovka v řetězu pípne. Rozsvícené žárovky jemně dýchají.
-- **Dárek:** balicí papír s puntíky a pruhy, mašle, stín a visačka `For <jméno>` (delší jména než
-  `CONFIG.gift.tagMaxName` → `For you`). Pod stromky leží dva dárky.
+- **Phone frame:** on a screen wider than 640 px and taller than 560 px the game is drawn inside a phone (a dark
+  bezel, round corners, a camera island, a side button), with the note `CONFIG.deskNote` under it. The display is
+  390 px wide and 844 px tall at most; longer screens scroll inside the frame, not the page. On a phone there is no frame.
+- **Material as in Tobble:** fine felt dots on the ground; cream things (the bubble, cards, the form, tiles) have a
+  bottom edge and a soft shadow, so they "sit on the table"; the last card has a stitched border.
+- **Snow:** 22 flakes fall slowly behind the content; on the last screen they fall as coloured confetti. With reduced
+  motion they stand still.
+- **Motion only as an answer to an action:** the grump bobs and his bubble swells when he speaks; a wrong captcha and
+  a bad form shake; the number in a chip ticks; `Yes` leaves a puff behind; when a level is finished confetti flies
+  and the new bulb in the chain pings. Lit bulbs breathe gently.
+- **Gift:** wrapping paper with dots and stripes, a bow, a shadow and a tag `For <name>` (names longer than
+  `CONFIG.gift.tagMaxName` → `For you`). Two presents sit under each tree.
 
-## Postup a uložení
+## Progress and saving
 
-- `localStorage['rgf:save'] = { v: 1, name, step, muted }`, `step` 0–6. Ukládá se při startu levelu a při jeho
-  dokončení. Po znovuotevření hra pokračuje **od začátku rozehraného levelu** (rozehraný stav uvnitř levelu se
-  neukládá); hotová hra zůstane na závěru. Poškozený nebo cizí záznam se ignoruje. Když localStorage nejde, hra
-  běží bez ukládání.
+- `localStorage['rgf:save'] = { v: 1, name, step, muted }`, `step` 0–6. It is saved when a level starts and when it
+  is finished. On reopening, the game carries on **from the start of the level in progress** (the state inside a level
+  is not saved); a finished game stays on the end screen. A broken or foreign record is ignored. When localStorage is
+  not available, the game runs without saving.
 
-## Zvuky
+## Sound
 
-- Přepínač vedle ukazatele postupu, výchozí vypnuto, volba se ukládá. Efekty jsou krátké tóny syntetizované přes
-  Web Audio (klepnutí, úspěch, chyba, krádež, výhra): vlastní, žádné soubory, žádná hudba.
+- A switch next to the progress indicator, off by default; the choice is saved. The effects are short tones
+  synthesised with Web Audio (a tap, success, a mistake, a theft, a win): our own, no files, no music.
 
 ## CONFIG
 
-Jeden objekt nahoře ve skriptu: `title`, `fallbackName`, `idleMs`, `wish { greeting, text, signature }`,
-a pro každou obrazovku `quips` (úvodní hláška, hlášky k událostem jako seznamy, nudné hlášky, hláška porážky)
-a čísla obtížnosti uvedená výše. Funkce v kódu na čísla a texty nesahají jinudy než přes `CONFIG`.
+One object at the top of the script: `title`, `fallbackName`, `idleMs`, `tapGuardMs`, `deskNote`,
+`wish { greeting, text, signature }`, and for every screen its `quips` (the opening line, lists of lines for events,
+bored lines, the defeat line), `labels` and the difficulty numbers listed above. Code reads numbers and texts only
+through `CONFIG`.
 
-## Testy
+## Tests
 
-Stejně jako Tobble: Node skripty s knihovnou `playwright` (Chromium), `tests/run-all.mjs`, statický server
-`tests/helpers/serve.mjs`, screenshoty do `tests/output/` (gitignored). Viewport telefonu 390×844 s dotykem.
+As in Tobble: Node scripts using the `playwright` library (Chromium), `tests/run-all.mjs`, the static server
+`tests/helpers/serve.mjs`, screenshots in `tests/output/` (gitignored). A 390×844 phone viewport with touch.
 
-- Každý level jde dohrát poctivým hraním (správná captcha, chycení `Yes` po unavení, opravy žárovek po unavení,
-  platný formulář, udržení ozdob). U Question a Lights je poctivá cesta zároveň pojistka (záměr).
-- Každá pojistka funguje: captcha po 3 chybách, `Yes` po 8 únicích i po 30 s, světýlka po 8 opravách i po 40 s,
-  formulář po 4 odesláních, finále po 2 prohrách. Čas se v testech posouvá přes Playwright `page.clock`,
-  náhoda se v testech fixuje (`Math.random` nahrazený init skriptem), aby testy byly opakovatelné.
-- Jméno: zadané jméno se objeví na závěrečné kartě; prázdné jméno → `fallbackName`.
-- Celá hra od úvodu po konec, screenshot každé obrazovky a mezihry; obnovení stránky pokračuje na správném levelu.
-- Telefon 320 px bez vodorovného posuvu; žádné chyby v konzoli; žádný požadavek mimo vlastní server.
-- Skok na level v testu: test zapíše `rgf:save` do localStorage a načte stránku (žádný zvláštní testovací režim).
+- Every level can be finished by honest play (the right captcha, catching `Yes` once it is tired, fixing bulbs once
+  the grump is tired, a valid form, keeping the ornaments). In Question and Lights the honest way is also the fuse
+  (on purpose).
+- Every fuse works: the captcha after 3 mistakes, `Yes` after 8 escapes and after 30 s, the lights after 8 fixes and
+  after 40 s, the form after 4 sends, the finale after 2 losses. Tests move time with Playwright's `page.clock` and
+  fix randomness (`Math.random` replaced by an init script) so they repeat exactly.
+- The name: a typed name appears on the last card; an empty name → `fallbackName`.
+- The whole game from the intro to the end, a screenshot of every screen and of a level card; a reload carries on at
+  the right level.
+- A 320 px phone without sideways scroll; no errors in the console; no request outside our own server.
+- Jumping to a level in a test: the test writes `rgf:save` to localStorage and loads the page (no special test mode).
+- The look: the phone frame on a desktop, the snow, the gift tag and the confetti (`tests/look.test.mjs`).
 
-## Soubory
+## Files
 
 ```
-index.html                      hra: CSS, pak jeden skript (CONFIG nahoře)
-assets/grump/*.svg              5 nálad (z návrhu)
-assets/illustrations/*.svg      ikony captcha, parohy, odznak, scény (z návrhu)
-assets/fonts/                   Fredoka + Nunito woff2 (latin, latin-ext) + OFL.txt (z Tobble)
-docs/design/                    návrh (handoff) jako předloha
-docs/superpowers/specs/         tento dokument
-tests/                          run-all, testy levelů a průchodu, helpers/serve.mjs
-.github/workflows/pages.yml     test → publikace
+index.html                      the game: CSS, then one script (CONFIG at the top)
+assets/grump/*.svg              5 moods (from the design)
+assets/illustrations/*.svg      captcha icons, antlers, the badge, scenes (from the design)
+assets/fonts/                   Fredoka + Nunito woff2 (latin, latin-ext) + OFL.txt (from Tobble)
+docs/design/                    the design handoff as the reference
+docs/superpowers/specs/         this document
+tests/                          run-all, level tests and the full flow, helpers/serve.mjs
+.github/workflows/pages.yml     test → publish
 package.json, README.md, CLAUDE.md, .gitignore
 ```
 
-## Nechávám na stavitelovi
+## Left to the builder
 
-- Přesné animace (víko krabice, skok `Yes`, šroubování, let ozdoby), pokud respektují reduced-motion.
-- Další ukázkové hlášky ve stejném tónu (suchý, bručivý, nikdy zlý).
-- Rozmístění dlaždic captcha, pozice úniků `Yes` (vždy celé v herní ploše, ne pod prstem).
-- Struktura skriptu a pomocné funkce.
+- The exact animations (the box lid, the `Yes` jump, the screwing, the ornament's flight), as long as they respect
+  reduced motion.
+- More sample lines in the same tone (dry, grumpy, never mean).
+- The layout of the captcha tiles and where `Yes` escapes to (always whole inside the play area, not under the finger).
+- The structure of the script and its helper functions.
