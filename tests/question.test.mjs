@@ -27,12 +27,14 @@ await runTests({
     const g = await open(browser, url, { step: 2 });
     const { page } = g;
     const cfg = (await config(page)).question;
-    const before = await box(page, 'button.no');
+    // where the layout puts it, whatever the pressed-down look does
+    const place = () => page.$eval('button.no', b => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight]);
+    const before = await place();
     for (let i = 0; i < 2; i++){
       await page.tap('button.no');
       assert.ok(cfg.quips.no.includes(await bubble(page)));
     }
-    assert.deepEqual(await box(page, 'button.no'), before);
+    assert.deepEqual(await place(), before);
     assert.equal(await screen(page), 'question');
     assert.equal(await page.textContent('.chip-missed'), 'Missed taps: 0');
     g.clean(); await g.close();

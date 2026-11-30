@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const ORDER = ['intro', 'gift', 'question', 'lights', 'form', 'finale', 'flow'];
+const ORDER = ['intro', 'gift', 'question', 'lights', 'form', 'finale', 'flow', 'look'];
 const rank = f => { const i = ORDER.indexOf(f.replace('.test.mjs', '')); return i < 0 ? ORDER.length : i; };
 const files = readdirSync(here).filter(f => f.endsWith('.test.mjs')).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 const results = [];

@@ -27,6 +27,12 @@ Push to `main` runs `.github/workflows/pages.yml`: tests, then `index.html` + `a
   saved level; a broken or foreign save starts at the intro; without localStorage the game still runs.
 - Sound off by default; only tones synthesised with Web Audio (`TONES`), no audio files, no music.
 - No emoji. Colours, fonts and radii only from the tokens in `:root` (mirroring `docs/design/design-tokens.css`).
+- **The finish is Tobble's** (the author's quality bar): felt dots on the ground, cream things with a bottom edge and a
+  soft shadow (`--lift`), motion that answers an action (`replay(el, 'shake' | 'bump' | 'speak')`, `setChip`), slow snow.
+  Ambient motion is only the snow and the breathing bulbs; everything else must be caused by the player or the grump.
+- **Phone frame:** wider than 640 px and taller than 560 px, the game is drawn inside a handset (`.phone` > `.screen` >
+  `#app`); `#app` then scrolls inside the frame. Size anything that depends on the screen height with `var(--screen-h)`,
+  never `100dvh`, and scroll with `toTop()`.
 
 ## How index.html is organised
 Script sections: 1 CONFIG, 2 helpers (`h`, `s`, `pick`, `shuffle`), 3 saving, 4 shell (snow, progress chain, `say`,
@@ -39,7 +45,10 @@ timers, sound), 5 screens (`go`, intro, `level`, interlude, end), 6 levels (`GIF
 - Drawings are inline SVG built from the coordinates in `assets/illustrations/scene-*.svg`; interactive parts are real
   `<button>`s laid over them (`hit()` converts viewBox boxes to percentages).
 - All text goes in via `textContent` (`h(..., { text })`); no `innerHTML`.
-- `prefers-reduced-motion`: animations last 1 ms and transitions 0 s, so things move without travelling.
+- `prefers-reduced-motion`: animations last 1 ms and transitions 0 s, so things move without travelling; snow and the
+  glowing bulbs stand still; no confetti is created.
+- The snow and the confetti use their own `fixedRandom()` generator, never `Math.random`, so they cannot change what the
+  seeded tests see.
 
 ## Tests: what to know
 - Node scripts using the `playwright` library (no test runner); `tests/helpers/game.mjs` has `runTests`, `open`
@@ -47,3 +56,6 @@ timers, sound), 5 screens (`go`, intro, `level`, interlude, end), 6 levels (`GIF
   that only moves with `page.clock.runFor`), and one `play<Level>` helper per level used by the level tests and the full flow.
 - Tests read texts and numbers from `CONFIG` via `config(page)`, so changing a quip or a number keeps them green.
 - Every test checks there are no page errors and no requests outside the local server (`g.clean()`).
+- `tests/look.test.mjs` covers the phone frame (`open(..., { desktop: true })`), the snow, the gift tag and the confetti.
+- A screen ignores taps for `CONFIG.tapGuardMs` after it appears; `page.click` waits for that by itself, raw
+  `page.mouse`/`touchscreen` calls do not.

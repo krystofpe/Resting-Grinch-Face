@@ -38,9 +38,10 @@ export async function runTests(tests){
 // storageThrows: every localStorage call throws, as in some private modes.
 export async function open(browser, url, {
   step = 0, name = '', save, seed = 1, clock = false, reducedMotion = 'reduce',
-  viewport = PHONE, storageThrows = false, muted = true,
+  viewport = PHONE, storageThrows = false, muted = true, desktop = false,
 } = {}){
-  const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2, reducedMotion });
+  // desktop: a mouse-and-keyboard browser window instead of a touch phone.
+  const context = await browser.newContext({ viewport, hasTouch: !desktop, isMobile: !desktop, deviceScaleFactor: desktop ? 1 : 2, reducedMotion });
   const raw = save ?? (step > 0 || name ? JSON.stringify({ v: 1, name, step, muted }) : null);
   await context.addInitScript(({ raw, seed, storageThrows }) => {
     let a = seed >>> 0;

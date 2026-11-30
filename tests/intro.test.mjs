@@ -14,7 +14,7 @@ await runTests({
     assert.equal(await page.locator('#name').getAttribute('placeholder'), 'your name');
     assert.ok(!(await page.locator('#app').textContent()).toUpperCase().includes('GRUMP'), 'no name for the grump');
     assert.match(await page.locator('.progress-pill').textContent(), /1\/7/);
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(1200);
     await page.screenshot({ path: shot('01-intro.png') });
     g.clean(); await g.close();
   },

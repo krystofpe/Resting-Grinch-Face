@@ -14,6 +14,7 @@ Hra je anglicky, hraje se na výšku palcem a je otravná, ale vždycky dohratel
 | The end | Morous s čepicí a karta „Merry Christmas, [jméno]“ s přáním. | |
 
 Postup se ukládá do prohlížeče (localStorage), po zavření hra pokračuje od začátku rozehraného levelu. Zvuky jsou ve výchozím stavu vypnuté (tlačítko vpravo nahoře).
+Na počítači se hra kreslí uvnitř rámečku telefonu, na telefonu zabírá celou obrazovku.
 
 ## Úprava textů a obtížnosti
 

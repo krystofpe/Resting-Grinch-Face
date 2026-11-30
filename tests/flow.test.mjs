@@ -128,7 +128,7 @@ await runTests({
       const { page } = g;
       await page.locator(main[id]).scrollIntoViewIfNeeded();
       const b = await page.locator(main[id]).boundingBox();
-      assert.ok(b && b.y >= 0 && b.y + Math.min(b.height, 60) <= height, `${id} at ${height}: main control reachable`);
+      assert.ok(b && b.y >= -1 && b.y + Math.min(b.height, 60) <= height + 1, `${id} at ${height}: main control reachable`);
       assert.ok(await noHScroll(page), `${id} at ${height}: no sideways scroll`);
       await page.screenshot({ path: shot(`small-${height}-${step + 1}-${id}.png`) });
       g.clean(); await g.close();

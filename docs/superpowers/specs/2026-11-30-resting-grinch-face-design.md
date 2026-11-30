@@ -151,6 +151,20 @@ Morous má pět nálad (`assets/grump/grump-*.svg`): angry, smug, talking, defea
   (výchozí podpis bez jména morouse: `Yours, the one who tried to cancel Christmas`).
 - Malé tlačítko `Play again` smaže postup a vrátí na úvod.
 
+## Vzhled (doplněno 2026-11-30 na přání autora: „hezčí, jako Tobble, a s rámečkem mobilu“)
+
+- **Rámeček telefonu:** na obrazovce širší než 640 px a vyšší než 560 px je hra nakreslená uvnitř telefonu
+  (tmavý rám, kulaté rohy, ostrůvek kamery, boční tlačítko), pod ním poznámka `CONFIG.deskNote`. Displej je 390 px
+  široký a nejvýš 844 px vysoký; delší obrazovky se posouvají uvnitř rámečku, stránka ne. Na telefonu rámeček není.
+- **Materiál jako v Tobble:** jemné tečky plsti na pozadí; krémové věci (bublina, karty, formulář, dlaždice) mají
+  spodní hranu a měkký stín, takže „leží na stole“; závěrečná karta má prošitý okraj.
+- **Sníh:** 22 vloček pomalu padá za obsahem; na závěru padají jako barevné konfety. S omezeným pohybem stojí.
+- **Pohyb jen jako odpověď na akci:** morous poskočí a bublina se nadme, když promluví; špatná captcha a chybný
+  formulář se zatřesou; číslo ve štítku cvakne; po útěku `Yes` zůstane obláček; po dokončení levelu vylétnou konfety
+  a nová žárovka v řetězu pípne. Rozsvícené žárovky jemně dýchají.
+- **Dárek:** balicí papír s puntíky a pruhy, mašle, stín a visačka `For <jméno>` (delší jména než
+  `CONFIG.gift.tagMaxName` → `For you`). Pod stromky leží dva dárky.
+
 ## Postup a uložení
 
 - `localStorage['rgf:save'] = { v: 1, name, step, muted }`, `step` 0–6. Ukládá se při startu levelu a při jeho
