@@ -106,10 +106,32 @@ img{ display:block; max-width:100%; }
   background:var(--paper); padding:0 12px; font-weight:800; font-size:16px; color:var(--ink); }
 .dear input::placeholder{ color:#6B756E; opacity:1; }
 
+/* sound switch in the top bar */
+.sound{ flex:none; width:44px; height:44px; margin:-4px -4px -4px 0; border:0; border-radius:50%; background:var(--pine-light);
+  color:var(--cream); display:flex; align-items:center; justify-content:center; }
+.light .sound{ background:var(--pine); }
+.sound[aria-pressed="false"]{ opacity:.75; }
+
 /* level-complete card */
-.interlude{ background:var(--cream); color:var(--ink); border-radius:var(--radius-card); padding:24px 20px; text-align:center;
-  display:flex; flex-direction:column; gap:14px; }
-.interlude h2{ margin:0; font-family:var(--font-display); font-weight:600; font-size:28px; line-height:1.15; }
+.interlude{ flex:1 1 auto; display:flex; flex-direction:column; gap:16px; }
+.interlude-card{ background:var(--cream); color:var(--ink); border-radius:var(--radius-card); padding:24px 20px 26px; text-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:10px; animation:pop .35s ease-out; }
+.interlude-card .hero{ width:clamp(110px, 24dvh, 190px); }
+.interlude-card .disc{ background:var(--cream-inset); }
+.interlude-card h2{ margin:6px 0 0; font-family:var(--font-display); font-weight:600; font-size:28px; line-height:1.15; }
+.interlude-card p{ margin:0; font-size:15px; font-weight:700; color:var(--muted-on-cream); }
+
+/* the end: Christmas wins */
+.end-hero{ align-self:center; width:clamp(140px, 27dvh, 230px); aspect-ratio:1; border-radius:50%; background:var(--end-glow); overflow:hidden; padding:5.2% 2.2% 0; }
+.end-hero img{ width:100%; height:auto; }
+.bubble.dark{ background:var(--pine); color:var(--cream); }
+.wish-card{ flex:1 1 auto; background:var(--paper); border:3px dashed var(--dash); border-radius:var(--radius-card); padding:22px 20px;
+  display:flex; flex-direction:column; gap:10px; overflow-wrap:anywhere; }
+.wish-card h2{ margin:0; font-family:var(--font-display); font-weight:600; font-size:28px; line-height:1.15; color:var(--cranberry-text); }
+.wish-text{ margin:0; font-size:17px; line-height:1.5; font-weight:700; }
+.signature{ margin:0; text-align:right; font-family:var(--font-display); font-weight:500; font-size:18px; line-height:1.3; }
+.again{ align-self:center; min-height:44px; padding:0 18px; border:0; border-radius:var(--radius-pill); background:transparent;
+  font-family:var(--font-display); font-weight:600; font-size:15px; color:var(--muted-on-cream); text-decoration:underline; text-underline-offset:3px; }
 .level{ flex:1 1 auto; display:flex; flex-direction:column; gap:16px; min-height:0; }
 
 /* shared by the levels: a drawing with real buttons laid over it */
@@ -245,6 +267,8 @@ const CONFIG = {
   fallbackName: 'friend',           // used on the last card when no name was typed
   idleMs: 8000,                     // the grump mutters something when nothing happened for this long
   next: 'Next',
+  levelDone: 'Level {n} of {total} done.',
+  soundLabel: 'Sound',
 
   intro: {
     dear: 'Dear',
@@ -375,6 +399,7 @@ const CONFIG = {
 
   end: {
     quip: 'Fine. You win. Christmas can stay. Tell no one I smiled.',
+    again: 'Play again',
   },
   wish: {
     greeting: 'Merry Christmas, ',
@@ -479,7 +504,49 @@ function progress(step, light){
 
 function topBar(step, light){
   return h('div', { class: 'top' }, progress(step, light),
-    h('div', { class: 'progress-pill', text: `${step + 1}/${STEPS.length}` }));
+    h('div', { class: 'progress-pill', text: `${step + 1}/${STEPS.length}` }), soundButton());
+}
+
+// Sound: off unless switched on. Short tones made right here with Web Audio; no files, no music.
+const TONES = { tap: [[660, 0.05]], good: [[523, 0.09], [784, 0.16]], bad: [[196, 0.14]], steal: [[880, 0.05], [440, 0.1]],
+  win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.3]] };
+let audio = null;
+function sound(name){
+  if (state.muted || !TONES[name]) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    let t = audio.currentTime + 0.01;
+    for (const [freq, len] of TONES[name]){
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = name === 'bad' ? 'square' : 'triangle';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(name === 'bad' ? 0.06 : 0.16, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t); osc.stop(t + len + 0.02);
+      t += len * 0.85;
+    }
+  } catch {}
+}
+function soundIcon(on){
+  const svg = s('svg', { viewBox: '0 0 24 24', width: 22, height: 22, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
+    s('path', { d: 'M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z', fill: 'currentColor' }));
+  if (on) svg.append(s('path', { d: 'M15.5 9 Q17.5 12 15.5 15' }), s('path', { d: 'M18 6.5 Q22 12 18 17.5' }));
+  else svg.append(s('path', { d: 'M16 9.5 L21 14.5 M21 9.5 L16 14.5' }));
+  return svg;
+}
+function soundButton(){
+  const b = h('button', { class: 'sound', type: 'button', 'aria-label': CONFIG.soundLabel, 'aria-pressed': String(!state.muted) }, soundIcon(!state.muted));
+  b.addEventListener('click', () => {
+    state.muted = !state.muted;
+    save();
+    b.setAttribute('aria-pressed', String(!state.muted));
+    b.replaceChildren(soundIcon(!state.muted));
+    sound('good');
+  });
+  return b;
 }
 
 const grumpSrc = mood => `assets/grump/grump-${mood}.svg`;
@@ -578,7 +645,7 @@ function level(id, step){
   const api = {
     say, mood: setMood, after, every,
     quip(list, mood){ say(pick(list), mood); },
-    sound(){},
+    sound,
     done(){
       if (finished) return;
       finished = true;
@@ -602,18 +669,37 @@ function interlude(id, step, root){
     leaving = true; next.disabled = true;
     go(step + 1);
   } } });
-  root.replaceChildren(h('div', { class: 'interlude' }, h('h2', { text: CONFIG[id].doneTitle })), h('div', { class: 'spacer' }), next);
+  const levels = STEPS.length - 2;
+  root.replaceChildren(h('div', { class: 'interlude' },
+    h('div', { class: 'interlude-card' },
+      h('div', { class: 'hero' }, h('div', { class: 'disc' }, grumpImg('defeated'))),
+      h('h2', { text: CONFIG[id].doneTitle }),
+      h('p', { text: CONFIG.levelDone.replace('{n}', step).replace('{total}', levels) })),
+    h('div', { class: 'spacer' }), next));
   next.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
 }
 
 function end(){
-  app.append(h('h2', { class: 'wish-title', text: CONFIG.wish.greeting + (state.name || CONFIG.fallbackName) }));
+  const W = CONFIG.wish;
+  let leaving = false;
+  app.append(
+    h('div', { class: 'end-hero', dataset: { mood: 'santa' } }, grumpImg('santa')),
+    h('div', { class: 'bubble up dark' }, h('p', { class: 'say', text: CONFIG.end.quip })),
+    h('section', { class: 'wish-card' },
+      h('h2', { text: W.greeting + (state.name || CONFIG.fallbackName) }),
+      h('p', { class: 'wish-text', text: W.text }),
+      h('div', { class: 'spacer' }),
+      h('p', { class: 'signature', text: W.signature })),
+    h('button', { class: 'again', type: 'button', text: CONFIG.end.again, on: { click(){
+      if (leaving) return;
+      leaving = true;
+      go(0);
+    } } }));
+  sound('win');
 }
 
 /* ───────────────────────── 6. Levels ───────────────────────── */
-const placeholder = mood => ({ mood, mount(root, api){
-  root.append(h('div', { class: 'spacer' }), h('button', { class: 'primary', type: 'button', text: 'Done', on: { click: () => api.done() } }));
-} });
 // A transparent button over part of a drawing; box is [x, y, w, h] in the drawing's viewBox units.
 function hit(cls, label, [x, y, bw, bh], [vx, vy, vw, vh], onClick){
   return h('button', { class: `hit ${cls}`, type: 'button', 'aria-label': label, on: { click: onClick },

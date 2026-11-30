@@ -83,7 +83,7 @@ export async function open(browser, url, {
 export const screen = page => page.locator('#app').getAttribute('data-screen');
 export const waitScreen = (page, id) => page.waitForSelector(`#app[data-screen="${id}"]`);
 export const bubble = async page => (await page.locator('#app .say').first().textContent()).trim();
-export const mood = page => page.locator('#app .avatar').first().getAttribute('data-mood');
+export const mood = page => page.locator('#app [data-mood]').first().getAttribute('data-mood');
 export const readSave = page => page.evaluate(() => JSON.parse(localStorage.getItem('rgf:save')));
 export const config = page => page.evaluate(() => JSON.parse(JSON.stringify(CONFIG)));
 export const noHScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -154,3 +154,5 @@ export async function playFinale(page, { clock = true } = {}){
   }
   await page.waitForSelector('.interlude');
 }
+
+export const PLAY = { gift: playGift, question: playQuestion, lights: playLights, form: playForm, finale: playFinale };
