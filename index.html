@@ -144,6 +144,19 @@ img{ display:block; max-width:100%; }
 .antlered img{ position:absolute; inset:0; width:60px; height:60px; }
 .captcha .primary{ height:56px; margin:0; }
 
+.qcard{ background:var(--cream); color:var(--ink); border-radius:var(--radius-card); padding:22px 20px; text-align:center; }
+.qcard .qlabel{ font-size:13px; line-height:1.4; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-on-cream); }
+.qcard h2{ margin:6px 0 0; font-family:var(--font-display); font-weight:600; font-size:clamp(26px, 8vw, 32px); line-height:1.12; }
+.arena{ position:relative; flex:1 1 auto; min-height:260px; touch-action:none; }
+.arena .chip-missed{ position:absolute; left:0; top:0; }
+.answer{ position:absolute; appearance:none; border:0; width:150px; height:64px; border-radius:var(--radius-button);
+  font-family:var(--font-display); font-weight:600; font-size:22px; }
+.answer.no{ left:0; bottom:30px; width:168px; max-width:calc(50% - 6px); background:var(--cream); color:var(--ink); box-shadow:0 6px 0 var(--cream-edge); }
+.answer.yes{ background:var(--cranberry); color:var(--cream); box-shadow:var(--button-edge);
+  transition:left .22s cubic-bezier(.3, 1.3, .5, 1), top .22s cubic-bezier(.3, 1.3, .5, 1), transform .22s; }
+.answer.yes[data-tired="1"]{ transform:rotate(4deg) translateY(6px) !important; box-shadow:0 2px 0 var(--cranberry-edge); }
+.ghost{ position:absolute; right:0; bottom:30px; width:168px; max-width:calc(50% - 6px); height:64px; border:3px dashed rgba(255, 246, 229, .5); border-radius:20px; pointer-events:none; }
+
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{ animation-duration:1ms !important; animation-iteration-count:1 !important; transition-duration:1ms !important; }
 }
@@ -201,7 +214,22 @@ const CONFIG = {
       defeated: 'You were not supposed to get past the knots.',
     },
   },
-  question: { doneTitle: 'Question answered', quips: { intro: 'One question. Answer honestly. I have all day.', idle: [], defeated: 'Fine. You have been good. Allegedly.' } },
+  question: {
+    escapesBeforeTired: 8,    // fuse: Yes gives up running after this many escapes...
+    tiredAfterMs: 30000,      // ...or after this long, whichever comes first
+    nearPx: 60,               // with a mouse, Yes runs when the pointer comes this close
+    doneTitle: 'Question answered',
+    labels: { card: 'Question 1 of 1', question: 'Have you been good this year?', yes: 'Yes', no: 'No',
+      missed: 'Missed taps: ', hint: 'Tip: the No button stays put.' },
+    quips: {
+      intro: 'One question. Answer honestly. I have all day.',
+      escape: ['Too slow.', 'Nope.', 'Missed me.', 'Are you even trying?', 'That button has trust issues.', 'Almost. Not really.'],
+      no: ['Correct answer. Christmas stays cancelled.', 'Honest. I respect that. Still no presents.', 'See? The No button loves you.'],
+      tired: 'Fine. It is tired. So am I. Press it.',
+      idle: ['The No button is right there.', 'I could do this all day. I am doing this all day.'],
+      defeated: 'Fine. You have been good. Allegedly.',
+    },
+  },
   lights:   { doneTitle: 'Tree lit',          quips: { intro: 'One bulb is out. I would help, but my hands are busy.', idle: [], defeated: 'Too bright. My eyes. My whole mood.' } },
   form:     { doneTitle: 'Wish sent',         quips: { intro: 'No form, no presents. Santa loves paperwork.', idle: [], defeated: 'Form accepted. Somehow.' } },
   finale:   { doneTitle: 'Tree saved',        quips: { intro: 'Ornaments are a privilege, not a right. These are mine now.', idle: [], defeated: 'Keep your shiny balls. I am going home.' } },
@@ -584,9 +612,92 @@ const GIFT = { mood: 'smug', mount(root, api){
   draw();
 } };
 
+// Level 2: one question. Yes runs away from the finger until it is tired; No stays put.
+const QUESTION = { mood: 'talking', mount(root, api){
+  const C = CONFIG.question, Q = C.quips, L = C.labels;
+  let escapes = 0, tired = false, lastEscape = 0;
+  const missed = h('div', { class: 'chip chip-missed', text: L.missed + 0 });
+  const ghost = h('div', { class: 'ghost', 'aria-hidden': 'true' });
+  const no = h('button', { class: 'answer no', type: 'button', text: L.no, on: { click(){ api.quip(Q.no, 'talking'); api.sound('bad'); } } });
+  const yes = h('button', { class: 'answer yes', type: 'button', text: L.yes, dataset: { tired: '0' } });
+  const arena = h('div', { class: 'arena' }, missed, ghost, no, yes);
+  root.append(
+    h('div', { class: 'qcard' }, h('div', { class: 'qlabel', text: L.card }), h('h2', { text: L.question })),
+    arena, h('p', { class: 'hint', text: L.hint }));
+
+  // Yes starts where the dashed outline is: bottom right.
+  function home(){
+    const a = arena.getBoundingClientRect(), g = ghost.getBoundingClientRect();
+    yes.style.width = g.width + 'px';
+    yes.style.left = (g.left - a.left) + 'px';
+    yes.style.top = (g.top - a.top) + 'px';
+  }
+  // A new random spot inside the arena, clear of the chip, the No button and the finger.
+  function jump(px, py){
+    const a = arena.getBoundingClientRect(), w = yes.offsetWidth, hgt = yes.offsetHeight;
+    const n = no.getBoundingClientRect(), top0 = missed.offsetHeight + 12;
+    let best = null;
+    for (let i = 0; i < 30; i++){
+      const x = Math.random() * Math.max(0, a.width - w), y = top0 + Math.random() * Math.max(0, a.height - hgt - top0 - 30);
+      const cx = a.left + x + w / 2, cy = a.top + y + hgt / 2;
+      const clearOfNo = a.left + x > n.right + 8 || a.left + x + w < n.left - 8 || a.top + y > n.bottom + 8 || a.top + y + hgt < n.top - 8;
+      const far = Math.hypot(cx - px, cy - py);
+      const ok = clearOfNo && far > 110;
+      if (ok){ best = { x, y }; break; }
+      if (!best || far > best.far) best = { x, y, far };
+    }
+    yes.style.left = best.x + 'px';
+    yes.style.top = best.y + 'px';
+    yes.style.transform = `rotate(${Math.round(Math.random() * 24 - 12)}deg)`;
+  }
+  function escape(px, py){
+    if (tired) return;
+    lastEscape = performance.now();
+    escapes++;
+    missed.textContent = L.missed + escapes;
+    jump(px, py);
+    api.sound('bad');
+    if (escapes >= C.escapesBeforeTired) tire();
+    else api.quip(Q.escape, 'smug');
+  }
+  function tire(){
+    if (tired) return;
+    tired = true;
+    yes.dataset.tired = '1';
+    api.say(Q.tired, 'talking');
+  }
+  const centre = () => { const b = yes.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+  yes.addEventListener('touchstart', e => { if (!tired){ e.preventDefault(); const t = e.touches[0]; escape(t.clientX, t.clientY); } }, { passive: false });
+  yes.addEventListener('pointerdown', e => {
+    if (tired || e.pointerType === 'touch') return;
+    e.preventDefault();
+    escape(e.clientX, e.clientY);
+  });
+  yes.addEventListener('click', () => {
+    if (tired){ api.sound('good'); api.done(); return; }
+    if (performance.now() - lastEscape > 400) escape(...centre());   // keyboard
+  });
+  arena.addEventListener('pointermove', e => {
+    if (tired || e.pointerType !== 'mouse') return;
+    const [cx, cy] = centre();
+    if (Math.hypot(e.clientX - cx, e.clientY - cy) < C.nearPx + yes.offsetWidth / 2 && performance.now() - lastEscape > 250) escape(e.clientX, e.clientY);
+  });
+  api.after(C.tiredAfterMs, tire);
+  // On a resize (rotation, browser bars) Yes goes home if it never moved, otherwise back inside the arena.
+  const onResize = () => {
+    if (!escapes) return home();
+    const a = arena.getBoundingClientRect();
+    yes.style.left = Math.min(parseFloat(yes.style.left), Math.max(0, a.width - yes.offsetWidth)) + 'px';
+    yes.style.top = Math.min(parseFloat(yes.style.top), Math.max(0, a.height - yes.offsetHeight)) + 'px';
+  };
+  addEventListener('resize', onResize);
+  home();
+  return () => removeEventListener('resize', onResize);
+} };
+
 const LEVELS = {
   gift: GIFT,
-  question: placeholder('talking'),
+  question: QUESTION,
   lights: placeholder('smug'),
   form: placeholder('talking'),
   finale: placeholder('angry'),

@@ -108,3 +108,11 @@ export async function playGift(page){
   await page.click('button.verify');
   await page.waitForSelector('.interlude');
 }
+
+// Question: tap Yes until it is tired, then once more.
+export const box = (page, sel) => page.locator(sel).boundingBox();
+export async function playQuestion(page){
+  for (let i = 0; i < 30 && await page.getAttribute('button.yes', 'data-tired') !== '1'; i++) await page.tap('button.yes');
+  await page.tap('button.yes');
+  await page.waitForSelector('.interlude');
+}
