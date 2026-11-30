@@ -30,7 +30,16 @@ await runTests({
     assert.equal(await page.textContent('.dob-value'), '1 January 1900');
     assert.equal(await page.getAttribute('#dob', 'aria-valuetext'), '1 January 1900');
     await page.click('button.show-password');
-    assert.equal(await page.getAttribute('#password', 'type'), 'text');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('password')).webkitTextSecurity), 'none');
+    g.clean(); await g.close();
+  },
+
+  'the password field stays hidden but never wakes up a password manager': async ({ browser, url }) => {
+    const g = await open(browser, url, { step: 4 });
+    const { page } = g;
+    assert.equal(await page.locator('input[type="password"]').count(), 0);
+    assert.equal(await page.getAttribute('#password', 'autocomplete'), 'off');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('password')).webkitTextSecurity), 'disc');
     g.clean(); await g.close();
   },
 

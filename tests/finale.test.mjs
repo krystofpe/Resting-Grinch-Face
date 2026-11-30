@@ -35,6 +35,7 @@ await runTests({
     const g = await open(browser, url, { step: 5, clock: true });
     const { page } = g;
     await page.clock.runFor(1700);
+    await page.locator('button.ornament.in-sack').click({ trial: true });
     const empty = page.locator('.slot[data-filled="0"]');
     const slotIndex = await empty.getAttribute('data-i');
     const from = await box(page, 'button.ornament.in-sack');
@@ -53,6 +54,7 @@ await runTests({
     const g = await open(browser, url, { step: 5, clock: true });
     const { page } = g;
     await page.clock.runFor(1700);
+    await page.locator('button.ornament.in-sack').click({ trial: true });
     const from = await box(page, 'button.ornament.in-sack');
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
@@ -98,6 +100,16 @@ await runTests({
     assert.equal(await bubble(page), cfg.quips.giveUp);
     await page.clock.runFor(3000);
     await page.waitForSelector('.interlude');
+    g.clean(); await g.close();
+  },
+
+  'a phone waking up after a long sleep does not lose the round': async ({ browser, url }) => {
+    const g = await open(browser, url, { step: 5, clock: true });
+    const { page } = g;
+    await page.clock.fastForward(20000);   // timers fire once, late, without a visibilitychange first
+    assert.match(await page.textContent('.time-left'), /^0:(30|29)$/);
+    assert.equal(await onTree(page), 10);
+    assert.equal(await page.getAttribute('.finale', 'data-state'), 'playing');
     g.clean(); await g.close();
   },
 

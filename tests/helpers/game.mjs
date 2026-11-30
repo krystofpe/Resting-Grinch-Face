@@ -86,7 +86,8 @@ export const bubble = async page => (await page.locator('#app .say').first().tex
 export const mood = page => page.locator('#app [data-mood]').first().getAttribute('data-mood');
 export const readSave = page => page.evaluate(() => JSON.parse(localStorage.getItem('rgf:save')));
 export const config = page => page.evaluate(() => JSON.parse(JSON.stringify(CONFIG)));
-export const noHScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+// Nothing sticks out sideways: neither the page nor anything clipped inside #app (which hides its overflow).
+export const noHScroll = page => page.evaluate(() => { const app = document.getElementById('app'); return document.documentElement.scrollWidth <= window.innerWidth && app.scrollWidth <= app.clientWidth; });
 
 // The level-complete card: waits for it and presses Next.
 export async function finishInterlude(page){
@@ -156,3 +157,14 @@ export async function playFinale(page, { clock = true } = {}){
 }
 
 export const PLAY = { gift: playGift, question: playQuestion, lights: playLights, form: playForm, finale: playFinale };
+
+// Two quick taps at the centre of an element, as a thumb would double-tap. Waits until the element can be tapped.
+export async function doubleTap(page, sel, gapMs = 120){
+  await page.locator(sel).click({ trial: true });
+  const b = await page.locator(sel).boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(gapMs);
+  await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(700);
+}

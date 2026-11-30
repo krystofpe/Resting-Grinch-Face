@@ -74,6 +74,25 @@ await runTests({
     g.clean(); await g.close();
   },
 
+  'on a short Safari screen Yes always lands where she can see it': async ({ browser, url }) => {
+   for (const seed of [1, 2, 3, 4, 5]){
+    const g = await open(browser, url, { step: 2, seed, viewport: { width: 375, height: 553 } });
+    const { page } = g;
+    const cfg = (await config(page)).question;
+    const visible = async () => { const b = await box(page, 'button.yes'); return b.y >= 0 && b.y + b.height <= 553; };
+    assert.ok(await visible(), 'Yes starts on screen');
+    for (let i = 1; i < cfg.escapesBeforeTired; i++){
+      await page.tap('button.yes');
+      assert.ok(await visible(), `Yes on screen after escape ${i}: ${JSON.stringify(await box(page, 'button.yes'))}`);
+      const y = await box(page, 'button.yes'), n = await box(page, 'button.no');
+      const overlap = y.x < n.x + n.width && n.x < y.x + y.width && y.y < n.y + n.height && n.y < y.y + y.height;
+      assert.ok(!overlap, `Yes never covers No (escape ${i})`);
+    }
+    if (seed === 1) await page.screenshot({ path: shot('03-question-553.png') });
+    g.clean(); await g.close();
+   }
+  },
+
   'the helper plays it through on a small phone': async ({ browser, url }) => {
     const g = await open(browser, url, { step: 2, viewport: { width: 320, height: 568 } });
     await playQuestion(g.page);

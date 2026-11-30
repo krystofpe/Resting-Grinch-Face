@@ -59,6 +59,10 @@ img{ display:block; max-width:100%; }
   padding:calc(env(safe-area-inset-top, 0px) + 20px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
   background:var(--pine); color:var(--cream); }
 #app.light{ background:var(--end-ground); color:var(--ink); }
+/* Right after a screen appears, taps are ignored for a moment (a CSS animation, so it runs on real time even when
+   reduced motion shortens every other animation). Keyboard presses still work. */
+#app.arriving{ animation:arrive var(--tap-guard, 450ms) step-end !important; }
+@keyframes arrive{ from, to{ pointer-events:none; } }
 .snow{ position:absolute; inset:0; z-index:-1; width:100%; height:100%; pointer-events:none; }
 .spacer{ flex:1 1 0; }
 .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
@@ -170,7 +174,11 @@ img{ display:block; max-width:100%; }
 .qcard{ background:var(--cream); color:var(--ink); border-radius:var(--radius-card); padding:22px 20px; text-align:center; }
 .qcard .qlabel{ font-size:13px; line-height:1.4; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-on-cream); }
 .qcard h2{ margin:6px 0 0; font-family:var(--font-display); font-weight:600; font-size:clamp(26px, 8vw, 32px); line-height:1.12; }
-.arena{ position:relative; flex:1 1 auto; min-height:260px; touch-action:none; }
+.arena{ position:relative; flex:1 1 auto; min-height:180px; touch-action:none; }
+@media (max-height: 640px){
+  .qcard{ padding:12px 16px; }
+  .qcard h2{ font-size:24px; }
+}
 .arena .chip-missed{ position:absolute; left:0; top:0; }
 .answer{ position:absolute; appearance:none; border:0; width:150px; height:64px; border-radius:var(--radius-button);
   font-family:var(--font-display); font-weight:600; font-size:22px; }
@@ -217,6 +225,7 @@ img{ display:block; max-width:100%; }
 .ends{ display:flex; justify-content:space-between; font-size:13px; line-height:1.2; font-weight:700; color:var(--muted-on-cream); }
 .pw-row{ position:relative; }
 .field .pw-row input{ padding-right:80px; }
+.masked{ -webkit-text-security:disc; }
 .show-password{ position:absolute; right:6px; top:6px; height:36px; padding:0 12px; border:0; border-radius:10px;
   background:var(--cream-inset); font-family:var(--font-display); font-weight:600; font-size:14px; color:var(--ink); }
 .rules{ list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:5px; }
@@ -267,6 +276,7 @@ const CONFIG = {
   fallbackName: 'friend',           // used on the last card when no name was typed
   idleMs: 8000,                     // the grump mutters something when nothing happened for this long
   next: 'Next',
+  tapGuardMs: 450,                  // after a screen changes, taps are ignored this long (a double tap must not hit the next screen)
   levelDone: 'Level {n} of {total} done.',
   soundLabel: 'Sound',
 
@@ -587,15 +597,23 @@ function say(text, mood){
 
 /* ───────────────────────── 5. Screens ───────────────────────── */
 let cleanup = null;
+function guardTaps(){
+  app.style.setProperty('--tap-guard', CONFIG.tapGuardMs + 'ms');
+  app.classList.remove('arriving');
+  void app.offsetWidth;
+  app.classList.add('arriving');
+}
 
-function go(step){
+// keepSave: show the screen without saving it (Play again keeps the finished game saved until Start is pressed).
+function go(step, { keepSave = false } = {}){
   if (cleanup){ try { cleanup(); } catch {} cleanup = null; }
   clearTimers(); clearTimeout(idleTimer); idleList = null;
   state.step = step;
-  save();
+  if (!keepSave) save();
   const id = STEPS[step];
   const light = id === 'end';
   app.className = light ? 'light' : '';
+  guardTaps();
   app.dataset.screen = id;
   app.replaceChildren(snow(light ? ['var(--cranberry-light)', 'var(--gold)', 'var(--green-ok)', 'var(--end-glow)'] : null), topBar(step, light));
   if (id === 'intro') intro();
@@ -645,7 +663,7 @@ function level(id, step){
   const api = {
     say, mood: setMood, after, every,
     quip(list, mood){ say(pick(list), mood); },
-    sound,
+    sound, guardTaps,
     done(){
       if (finished) return;
       finished = true;
@@ -661,6 +679,7 @@ function level(id, step){
 function interlude(id, step, root){
   state.step = step + 1;
   save();
+  guardTaps();
   app.querySelector('.top').replaceWith(topBar(step + 1, false));
   say(CONFIG[id].quips.defeated, 'defeated');
   let leaving = false;
@@ -694,7 +713,7 @@ function end(){
     h('button', { class: 'again', type: 'button', text: CONFIG.end.again, on: { click(){
       if (leaving) return;
       leaving = true;
-      go(0);
+      go(0, { keepSave: true });
     } } }));
   sound('win');
 }
@@ -857,19 +876,21 @@ const QUESTION = { mood: 'talking', mount(root, api){
     yes.style.left = (g.left - a.left) + 'px';
     yes.style.top = (g.top - a.top) + 'px';
   }
-  // A new random spot inside the arena, clear of the chip, the No button and the finger.
+  // A new random spot inside the visible part of the arena: never on the No button or the chip, away from the finger.
   function jump(px, py){
     const a = arena.getBoundingClientRect(), w = yes.offsetWidth, hgt = yes.offsetHeight;
-    const n = no.getBoundingClientRect(), top0 = missed.offsetHeight + 12;
+    const n = no.getBoundingClientRect(), chip = missed.getBoundingClientRect(), M = 20;   // M: room for the tilt
+    const bottom = Math.min(a.height - 30, innerHeight - a.top - 12);                       // never below the fold
     let best = null;
-    for (let i = 0; i < 30; i++){
-      const x = Math.random() * Math.max(0, a.width - w), y = top0 + Math.random() * Math.max(0, a.height - hgt - top0 - 30);
-      const cx = a.left + x + w / 2, cy = a.top + y + hgt / 2;
-      const clearOfNo = a.left + x > n.right + 8 || a.left + x + w < n.left - 8 || a.top + y > n.bottom + 8 || a.top + y + hgt < n.top - 8;
-      const far = Math.hypot(cx - px, cy - py);
-      const ok = clearOfNo && far > 110;
-      if (ok){ best = { x, y }; break; }
-      if (!best || far > best.far) best = { x, y, far };
+    for (let i = 0; i < 200; i++){
+      const x = Math.random() * Math.max(0, a.width - w), L = a.left + x;
+      const top = L > chip.right + M ? 0 : chip.bottom - a.top + M;                         // beside the chip it may go higher
+      const y = top + Math.random() * Math.max(0, bottom - hgt - top), T = a.top + y;
+      const clearOfNo = L > n.right + M || L + w < n.left - M || T > n.bottom + M || T + hgt < n.top - M;
+      const far = Math.hypot(L + w / 2 - px, T + hgt / 2 - py);
+      const score = (clearOfNo ? 1000 : 0) + Math.min(far, 300);
+      if (!best || score > best.score) best = { x, y, score };
+      if (clearOfNo && far > 110) break;
     }
     yes.style.left = best.x + 'px';
     yes.style.top = best.y + 'px';
@@ -1043,10 +1064,11 @@ const FORM = { mood: 'talking', mount(root, api){
   const dob = h('input', { id: 'dob', class: 'range', type: 'range', min: 0, max: today, step: 1 });
   dob.value = String(Math.min(start, today));
   const dobValue = h('div', { class: 'dob-value', 'aria-hidden': 'true' });
-  const pw = h('input', { id: 'password', type: 'password', autocomplete: 'new-password', 'aria-describedby': 'pw-rules' });
+  // A text field drawn as dots: a real password field would make phones offer to generate or save a password.
+  const pw = h('input', { id: 'password', class: 'masked', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off',
+    spellcheck: 'false', 'data-1p-ignore': true, 'data-lpignore': 'true', 'aria-describedby': 'pw-rules' });
   const show = h('button', { class: 'show-password', type: 'button', text: L.show, 'aria-pressed': 'false', on: { click(){
-    const visible = pw.type === 'password';
-    pw.type = visible ? 'text' : 'password';
+    const visible = pw.classList.toggle('masked') === false;
     show.textContent = visible ? L.hide : L.show;
     show.setAttribute('aria-pressed', String(visible));
   } } });
@@ -1261,6 +1283,7 @@ const FINALE = { mood: 'angry', mount(root, api){
     over.replaceChildren(h('div', { class: 'over-card' }, h('h2', { text: L.lostTitle }),
       h('button', { class: 'primary retry', type: 'button', text: L.retry, on: { click: retry } })));
     over.hidden = false;
+    api.guardTaps();
     over.querySelector('.retry').focus({ preventScroll: true });
   }
   function retry(){
@@ -1276,7 +1299,7 @@ const FINALE = { mood: 'angry', mount(root, api){
   function tick(){
     const now = performance.now();
     if (state !== 'playing' || document.hidden){ last = now; return; }
-    elapsed += now - last;
+    elapsed += Math.min(now - last, 250);   // a phone waking from sleep may tick late before saying it was hidden
     last = now;
     while (state === 'playing' && elapsed >= nextSteal && nextSteal < C.durationMs){ steal(); nextSteal += interval(); }
     show();
