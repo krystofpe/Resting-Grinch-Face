@@ -116,3 +116,10 @@ export async function playQuestion(page){
   await page.tap('button.yes');
   await page.waitForSelector('.interlude');
 }
+
+// Lights: keep fixing dark bulbs until the level ends.
+export const litCount = page => page.locator('button.bulb[data-lit="1"]').count();
+export async function playLights(page){
+  for (let i = 0; i < 40 && !(await page.$('.interlude')); i++) await page.click('button.bulb[data-lit="0"] >> nth=0');
+  await page.waitForSelector('.interlude');
+}

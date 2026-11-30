@@ -157,6 +157,19 @@ img{ display:block; max-width:100%; }
 .answer.yes[data-tired="1"]{ transform:rotate(4deg) translateY(6px) !important; box-shadow:0 2px 0 var(--cranberry-edge); }
 .ghost{ position:absolute; right:0; bottom:30px; width:168px; max-width:calc(50% - 6px); height:64px; border:3px dashed rgba(255, 246, 229, .5); border-radius:20px; pointer-events:none; }
 
+/* level: lights */
+.lights-stage{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.lights-stage .chip-lit{ align-self:flex-start; }
+.lights-scene{ width:min(100%, calc((100dvh - 330px) * 0.8136)); min-width:240px; aspect-ratio:358 / 440; }
+.lights-scene > svg{ overflow:hidden; }
+.bulbg[data-lit="0"] .on, .bulbg[data-lit="1"] .off{ display:none; }
+.bulbg .ring{ transform-box:fill-box; transform-origin:center; animation:spin 6s linear infinite; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.bulbg[data-lit="1"] .on{ transform-box:fill-box; transform-origin:center; animation:glow-in .3s ease-out; }
+@keyframes glow-in{ from{ transform:scale(.6); opacity:.3; } }
+.hand{ transform:translate(170px, 0); transition:transform .28s ease-out; }
+.hit.bulb{ border-radius:50%; }
+
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{ animation-duration:1ms !important; animation-iteration-count:1 !important; transition-duration:0s !important; transition-delay:0s !important; }
 }
@@ -230,7 +243,23 @@ const CONFIG = {
       defeated: 'Fine. You have been good. Allegedly.',
     },
   },
-  lights:   { doneTitle: 'Tree lit',          quips: { intro: 'One bulb is out. I would help, but my hands are busy.', idle: [], defeated: 'Too bright. My eyes. My whole mood.' } },
+  lights: {
+    bulbs: 10,                // fixed by the drawing: ten sockets on the tree
+    startDark: 2,
+    fixesBeforeTired: 8,      // fuse: after this many fixes he stops unscrewing...
+    tiredAfterMs: 40000,      // ...or after this long
+    handMs: 700,              // how long his hand stays on the tree
+    doneTitle: 'Tree lit',
+    labels: { lit: 'Lit ', bulb: 'Bulb', on: 'lit', off: 'dark', hint: 'Tap a dark bulb to screw it back in.' },
+    quips: {
+      intro: 'Some bulbs are out. I would help, but my hands are busy.',
+      sabotage: ['Oops. That one came loose.', 'Electricity is a privilege.', 'I am saving energy. For the planet.',
+        'Whoops. My hand slipped. Again.', 'Every light you fix, I unfix.'],
+      tired: 'My wrist hurts. Fine, light your tree.',
+      idle: ['Dark trees are very fashionable this year.', 'I can do this all night. It is my hobby.'],
+      defeated: 'Too bright. My eyes. My whole mood.',
+    },
+  },
   form:     { doneTitle: 'Wish sent',         quips: { intro: 'No form, no presents. Santa loves paperwork.', idle: [], defeated: 'Form accepted. Somehow.' } },
   finale:   { doneTitle: 'Tree saved',        quips: { intro: 'Ornaments are a privilege, not a right. These are mine now.', idle: [], defeated: 'Keep your shiny balls. I am going home.' } },
 
@@ -695,10 +724,109 @@ const QUESTION = { mood: 'talking', mount(root, api){
   return () => removeEventListener('resize', onResize);
 } };
 
+// Level 3: the tree from scene-lights-tree.svg; ten bulbs, and his hand that unscrews one for every one you fix.
+const LIGHTS_VIEW = [0, 0, 358, 440];
+const LIGHT_SPOTS = [[161.5, 132.9], [198.5, 132], [152.8, 212.4], [207.2, 210.8], [121.2, 293.6],
+  [180, 298.5], [238.8, 290], [99.4, 384], [180, 390], [260.6, 378.8]];
+const LIGHT_COLORS = ['#F4B942', '#EE6B58', '#FFF1C9'];
+function lightsTree(){
+  const tier = (pts, fill) => s('polygon', { points: pts, fill, stroke: fill, 'stroke-width': 18, 'stroke-linejoin': 'round' });
+  const cord = d => s('path', { d, fill: 'none', stroke: 'var(--cord)', 'stroke-width': 3, 'stroke-linecap': 'round' });
+  return s('svg', { viewBox: LIGHTS_VIEW.join(' '), 'aria-hidden': 'true' },
+    s('ellipse', { cx: 179, cy: 430, rx: 150, ry: 12, fill: 'var(--pine-light)' }),
+    s('rect', { x: 165, y: 394, width: 28, height: 36, rx: 6, fill: '#7A5234' }),
+    tier('179,200 322,398 36,398', '#255D4C'), tier('179,138 292,308 66,308', '#2C6B58'),
+    tier('179,86 262,222 96,222', '#327A64'), tier('179,44 236,140 122,140', '#3A8A71'),
+    s('circle', { cx: 179, cy: 30, r: 27, fill: 'var(--gold)', opacity: 0.2 }),
+    s('polygon', { points: '179.0,13.0 183.7,23.5 195.2,24.7 186.6,32.5 189.0,43.8 179.0,38.0 169.0,43.8 171.4,32.5 162.8,24.7 174.3,23.5',
+      fill: 'var(--gold)', stroke: 'var(--gold)', 'stroke-width': 4, 'stroke-linejoin': 'round' }),
+    cord('M138 112 Q180 132 222 110'), cord('M112 188 Q180 216 248 184'), cord('M82 270 Q180 304 278 264'), cord('M54 360 Q180 398 306 352'));
+}
+function bulbGroup(i){
+  const [x, y] = LIGHT_SPOTS[i], color = LIGHT_COLORS[i % LIGHT_COLORS.length];
+  return s('g', { class: 'bulbg' },
+    s('rect', { x: x - 4, y: y - 15, width: 8, height: 7, rx: 2, fill: 'var(--cord)' }),
+    s('g', { class: 'on' },
+      s('circle', { cx: x, cy: y, r: 17, fill: color, opacity: 0.22 }),
+      s('circle', { cx: x, cy: y, r: 10, fill: color }),
+      s('ellipse', { cx: x - 3.5, cy: y - 3.5, rx: 2.2, ry: 3.2, fill: '#FFFFFF', opacity: 0.55 })),
+    s('g', { class: 'off' },
+      s('circle', { cx: x, cy: y, r: 10, fill: '#12302A', stroke: 'var(--cord)', 'stroke-width': 2 }),
+      s('circle', { class: 'ring', cx: x, cy: y, r: 21, fill: 'none', stroke: 'var(--cream)', 'stroke-width': 2.5, 'stroke-dasharray': '4 6' })));
+}
+function handGroup(){
+  return s('g', { class: 'hand' },
+    s('path', { d: 'M600 190 L298 198 C290 200 290 226 298 228 L600 238 Z', fill: 'var(--hoodie)' }),
+    s('rect', { x: 284, y: 196, width: 16, height: 34, rx: 7, fill: 'var(--hoodie-shade)' }),
+    s('path', { d: 'M288 201 C272 198 254 201 248 211 C245 221 256 227 288 226 Z', fill: 'var(--skin)' }),
+    s('ellipse', { cx: 263, cy: 201, rx: 10, ry: 5.5, fill: 'var(--skin)', transform: 'rotate(-18 263 201)' }));
+}
+
+const LIGHTS = { mood: 'smug', mount(root, api){
+  const C = CONFIG.lights, Q = C.quips, L = C.labels, n = C.bulbs;
+  const lit = Array(n).fill(true);
+  for (const i of shuffle([...Array(n).keys()]).slice(0, C.startDark)) lit[i] = false;
+  let fixes = 0, tired = false, won = false;
+  root.dataset.tired = '0';
+  const chip = h('div', { class: 'chip chip-lit' });
+  const svg = lightsTree();
+  const groups = LIGHT_SPOTS.map((_, i) => bulbGroup(i));
+  const hand = handGroup();
+  svg.append(...groups, hand);
+  const buttons = LIGHT_SPOTS.map(([x, y], i) => {
+    const b = hit('bulb', '', [x - 20, y - 22, 40, 44], LIGHTS_VIEW, () => fix(i));
+    b.dataset.i = i;
+    return b;
+  });
+  root.append(h('div', { class: 'lights-stage' }, chip, h('div', { class: 'scene lights-scene' }, svg, ...buttons)),
+    h('p', { class: 'hint', text: L.hint }));
+
+  function show(){
+    lit.forEach((on, i) => {
+      groups[i].dataset.lit = buttons[i].dataset.lit = on ? '1' : '0';
+      buttons[i].setAttribute('aria-label', `${L.bulb} ${i + 1}, ${on ? L.on : L.off}`);
+    });
+    chip.textContent = `${L.lit}${lit.filter(Boolean).length} / ${n}`;
+  }
+  function reach(j){
+    const [x, y] = LIGHT_SPOTS[j];
+    hand.style.transform = `translate(${x - 234}px, ${y - 212}px)`;
+    api.after(C.handMs, () => { hand.style.transform = ''; });
+  }
+  function tire(){
+    if (tired) return;
+    tired = true;
+    root.dataset.tired = '1';
+    hand.style.transform = '';
+    api.say(Q.tired, 'talking');
+  }
+  function fix(i){
+    if (won || lit[i]) return;
+    lit[i] = true;
+    fixes++;
+    api.sound('tap');
+    if (!tired){
+      if (fixes >= C.fixesBeforeTired) tire();
+      else {
+        const others = lit.flatMap((on, j) => on && j !== i ? [j] : []);
+        const j = others[rand(others.length)];
+        lit[j] = false;
+        reach(j);
+        api.quip(Q.sabotage, 'smug');
+        api.sound('bad');
+      }
+    }
+    show();
+    if (lit.every(Boolean)){ won = true; api.sound('win'); api.done(); }
+  }
+  api.after(C.tiredAfterMs, tire);
+  show();
+} };
+
 const LEVELS = {
   gift: GIFT,
   question: QUESTION,
-  lights: placeholder('smug'),
+  lights: LIGHTS,
   form: placeholder('talking'),
   finale: placeholder('angry'),
 };
