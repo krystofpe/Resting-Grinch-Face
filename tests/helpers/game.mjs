@@ -54,6 +54,7 @@ export async function open(browser, url, {
       sessionStorage.setItem('rgf-test-seeded', '1');
     }
   }, { raw, seed, storageThrows });
+  context.setDefaultTimeout(6000);
   const page = await context.newPage();
   const errors = [], requests = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -88,4 +89,22 @@ export async function finishInterlude(page){
   const from = await screen(page);
   await page.click('.interlude button.next');
   await page.waitForFunction(from => document.querySelector('#app').dataset.screen !== from, from);
+}
+
+export const phase = (page, sel) => page.locator(sel).getAttribute('data-phase');
+
+// Gift: open the boxes, pull the knots until the captcha shows. Returns the number of knot taps.
+export async function giftToCaptcha(page){
+  while (await phase(page, '.gift') === 'boxes') await page.click('button.box');
+  let taps = 0;
+  while (await phase(page, '.gift') === 'knots'){ await page.click('button.knot'); taps++; if (taps > 100) throw new Error('the knots never end'); }
+  await page.waitForSelector('.captcha button.tile');
+  return taps;
+}
+export const tileKinds = page => page.$$eval('.captcha button.tile', els => els.map(e => e.dataset.kind));
+export async function playGift(page){
+  await giftToCaptcha(page);
+  for (const tile of await page.locator('button.tile[data-kind="reindeer"]').all()) await tile.click();
+  await page.click('button.verify');
+  await page.waitForSelector('.interlude');
 }

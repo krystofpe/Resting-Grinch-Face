@@ -111,6 +111,39 @@ img{ display:block; max-width:100%; }
 .interlude h2{ margin:0; font-family:var(--font-display); font-weight:600; font-size:28px; line-height:1.15; }
 .level{ flex:1 1 auto; display:flex; flex-direction:column; gap:16px; min-height:0; }
 
+/* shared by the levels: a drawing with real buttons laid over it */
+.scene{ position:relative; width:100%; }
+.scene > svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.hit{ position:absolute; appearance:none; border:0; padding:0; margin:0; background:transparent; border-radius:16px; }
+
+/* level: gift */
+.gift-stage{ position:relative; flex:1 1 auto; min-height:230px; display:flex; flex-direction:column; justify-content:center; padding-top:48px; }
+.gift-stage .chip-boxes{ position:absolute; left:0; top:0; }
+.gift-stage .chip-knots{ position:absolute; right:0; top:0; }
+.gift-scene{ aspect-ratio:358 / 220; }
+.rise{ animation:rise .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes rise{ from{ transform:translateY(40px); } }
+.lid-fly{ animation:lid-fly .6s ease-in both; transform-box:fill-box; transform-origin:center; }
+@keyframes lid-fly{ to{ transform:translate(70px, -170px) rotate(35deg); opacity:0; } }
+.tug{ animation:tug .25s ease-in-out; transform-box:fill-box; transform-origin:center bottom; }
+@keyframes tug{ 25%{ transform:rotate(-9deg) scale(1.06); } 75%{ transform:rotate(9deg) scale(1.06); } }
+.captcha{ margin:0 -16px calc(-24px - env(safe-area-inset-bottom, 0px)); background:var(--cream); color:var(--ink);
+  border-radius:28px 28px 0 0; padding:18px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  display:flex; flex-direction:column; gap:12px; animation:slide-up .4s ease-out both; }
+@keyframes slide-up{ from{ transform:translateY(100%); } }
+.captcha h2{ margin:0; font-family:var(--font-display); font-weight:600; font-size:20px; line-height:1.2; }
+.captcha .sub{ margin:2px 0 0; font-size:14px; line-height:1.4; font-weight:700; color:var(--muted-on-cream); }
+.tiles{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.tile{ appearance:none; border:0; position:relative; height:68px; padding:0; border-radius:14px; background:var(--cream-inset);
+  display:flex; align-items:center; justify-content:center; }
+.tile > img{ width:52px; height:52px; }
+.tile[aria-pressed="true"]{ box-shadow:inset 0 0 0 3px var(--green-ok); }
+.tile .check{ position:absolute; right:5px; top:5px; display:none; }
+.tile[aria-pressed="true"] .check{ display:block; }
+.antlered{ position:relative; width:60px; height:60px; border-radius:12px; overflow:hidden; }
+.antlered img{ position:absolute; inset:0; width:60px; height:60px; }
+.captcha .primary{ height:56px; margin:0; }
+
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{ animation-duration:1ms !important; animation-iteration-count:1 !important; transition-duration:1ms !important; }
 }
@@ -139,7 +172,35 @@ const CONFIG = {
     hint: 'Five sabotaged levels stand between you and Christmas.',
   },
 
-  gift:     { doneTitle: 'Present unwrapped', quips: { intro: 'A present for you. I wrapped it myself. Thoroughly.', idle: [], defeated: 'You were not supposed to get past the knots.' } },
+  gift: {
+    boxes: 3,                 // boxes in boxes; the smallest one is tied with the ribbon
+    knots: 3,
+    tapsPerKnot: 4,
+    retieChance: 0.35,        // after a knot comes loose, the grump may tie it again...
+    maxReties: 2,             // ...but only this many times per level
+    reindeer: 4,              // in the 3×3 captcha; the other five are decoys
+    captchaGiveUpAfter: 3,    // fuse: wrong Verify presses before the grump lets it go
+    giveUpDelayMs: 1400,
+    doneTitle: 'Present unwrapped',
+    labels: {
+      boxes: 'Boxes opened: ', knots: 'Knots left: ', openBox: 'Open the box', pullKnot: 'Pull the knot',
+      hintBoxes: 'Tap the box to open it.', hintKnots: 'Tap the bow to loosen the knots.',
+      captchaTitle: 'Select all the reindeer', captchaSub: 'Gift security check. Elves get nothing.', verify: 'Verify',
+      tiles: { reindeer: 'Reindeer', tree: 'Christmas tree', mitten: 'Mitten', gift: 'Gift', star: 'Star', grump: 'A grumpy man wearing antlers' },
+    },
+    quips: {
+      intro: 'A present for you. I wrapped it myself. Thoroughly.',
+      box: ['Oh look. Another box.', 'Keep going. It builds character.'],
+      knotsIntro: 'The last one is tied. I was a sailor in a previous life.',
+      knot: ['That knot was decorative. And structural.', 'One down. My knots have families.', 'Careful. That ribbon is load-bearing.'],
+      retie: ['Oops. I tied that one again.', 'Knots grow back. Did nobody tell you?'],
+      captchaIntro: 'Security check. Only humans may open presents.',
+      wrongCaptcha: ['That is not a reindeer. That is a crime.', 'Wrong. The elves are laughing at you.', 'Try again. Count the antlers carefully.'],
+      captchaGiveUp: 'Fine. Close enough. The elves will never know.',
+      idle: ['I can wait. I have no plans. Ever.', 'Presents are overrated anyway.', 'Take your time. Christmas is cancelled.'],
+      defeated: 'You were not supposed to get past the knots.',
+    },
+  },
   question: { doneTitle: 'Question answered', quips: { intro: 'One question. Answer honestly. I have all day.', idle: [], defeated: 'Fine. You have been good. Allegedly.' } },
   lights:   { doneTitle: 'Tree lit',          quips: { intro: 'One bulb is out. I would help, but my hands are busy.', idle: [], defeated: 'Too bright. My eyes. My whole mood.' } },
   form:     { doneTitle: 'Wish sent',         quips: { intro: 'No form, no presents. Santa loves paperwork.', idle: [], defeated: 'Form accepted. Somehow.' } },
@@ -386,8 +447,145 @@ function end(){
 const placeholder = mood => ({ mood, mount(root, api){
   root.append(h('div', { class: 'spacer' }), h('button', { class: 'primary', type: 'button', text: 'Done', on: { click: () => api.done() } }));
 } });
+// A transparent button over part of a drawing; box is [x, y, w, h] in the drawing's viewBox units.
+function hit(cls, label, [x, y, bw, bh], [vx, vy, vw, vh], onClick){
+  return h('button', { class: `hit ${cls}`, type: 'button', 'aria-label': label, on: { click: onClick },
+    style: `left:${(x - vx) / vw * 100}%;top:${(y - vy) / vh * 100}%;width:${bw / vw * 100}%;height:${bh / vh * 100}%` });
+}
+
+// Level 1: a box in a box in a box, a ribbon the grump keeps retying, and a captcha.
+const GIFT_VIEW = [0, -30, 358, 220];
+function giftSvg(opened, knotsLeft, phase, anim){
+  const svg = s('svg', { viewBox: GIFT_VIEW.join(' '), 'aria-hidden': 'true' });
+  const rise = anim === 'open' ? 'rise' : null;
+  if (opened >= 2){                                   // the smallest box, tied while there are knots
+    const small = s('g', { class: opened === 2 && rise ? rise : null },
+      s('rect', { x: 149, y: -6, width: 60, height: 60, rx: 6, fill: '#FFF1C9' }));
+    if (phase === 'knots'){
+      small.append(s('rect', { x: 174, y: -6, width: 10, height: 60, fill: '#2F7A5F' }),
+        s('rect', { x: 149, y: 20, width: 60, height: 9, fill: '#2F7A5F' }));
+      const bow = s('g', { class: anim === 'tug' ? 'tug' : null },
+        s('path', { d: 'M158 -4 C146 -22 180 -28 176 -8 C172 8 206 6 200 -10 C196 -24 166 -20 172 -4 C176 8 198 -6 188 -14',
+          fill: 'none', stroke: '#2F7A5F', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      for (let i = 0; i < knotsLeft; i++) bow.append(s('circle', { cx: 179, cy: 4 + i * 14, r: 6, fill: '#24564A', stroke: '#2F7A5F', 'stroke-width': 2 }));
+      small.append(bow);
+    } else {
+      small.append(s('path', { d: 'M150 58 C170 70 196 46 222 62', fill: 'none', stroke: '#2F7A5F', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+    }
+    svg.append(small);
+  }
+  if (opened >= 1){                                   // the middle box
+    const mid = s('g', { class: opened === 1 && rise ? rise : null },
+      s('rect', { x: 119, y: 40, width: 120, height: 70, rx: 4, fill: '#F4B942' }));
+    if (opened === 1) mid.append(s('rect', { x: 113, y: 30, width: 132, height: 16, rx: 4, fill: '#D9982E' }));
+    else mid.append(s('rect', { x: 119, y: 40, width: 120, height: 8, fill: '#D9982E' }),
+      s('polygon', { points: '119,40 90,22 96,13 125,31', fill: '#D9982E', stroke: '#D9982E', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+      s('polygon', { points: '239,40 268,22 262,13 233,31', fill: '#D9982E', stroke: '#D9982E', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+    if (opened === 2 && anim === 'open') svg.append(s('rect', { class: 'lid-fly', x: 113, y: 30, width: 132, height: 16, rx: 4, fill: '#D9982E' }));
+    svg.append(mid);
+  }
+  const big = s('g', {}, s('rect', { x: 79, y: 84, width: 200, height: 116, rx: 6, fill: '#C8473A' }));
+  if (opened === 0) big.append(s('rect', { x: 169, y: 84, width: 20, height: 116, fill: '#F4B942' }),
+    s('rect', { x: 73, y: 70, width: 212, height: 22, rx: 5, fill: '#A3362A' }),
+    s('rect', { x: 169, y: 70, width: 20, height: 22, fill: '#F4B942' }));
+  else big.append(s('rect', { x: 79, y: 84, width: 200, height: 10, fill: '#A3362A' }),
+    s('rect', { x: 169, y: 84, width: 20, height: 116, fill: '#F4B942' }),
+    s('polygon', { points: '79,84 34,58 41,47 86,73', fill: '#A3362A', stroke: '#A3362A', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+    s('polygon', { points: '279,84 324,58 317,47 272,73', fill: '#A3362A', stroke: '#A3362A', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  svg.append(big);
+  if (opened === 1 && anim === 'open') svg.append(s('rect', { class: 'lid-fly', x: 73, y: 70, width: 212, height: 22, rx: 5, fill: '#A3362A' }));
+  return svg;
+}
+function checkMark(){
+  return s('svg', { class: 'check', viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': 'true' },
+    s('circle', { cx: 10, cy: 10, r: 10, fill: 'var(--green-ok)' }),
+    s('path', { d: 'M5.5 10.5 L8.8 13.5 L14.5 7', fill: 'none', stroke: 'var(--cream)', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+}
+
+const GIFT = { mood: 'smug', mount(root, api){
+  const C = CONFIG.gift, Q = C.quips, L = C.labels;
+  const KINDS = [...Array(C.reindeer).fill('reindeer'), 'tree', 'mitten', 'gift', 'star', 'grump'];
+  let opened = 0, knotsLeft = C.knots, taps = 0, reties = 0, wrong = 0, busy = false, order = [];
+  root.dataset.phase = 'boxes';
+  const chipBoxes = h('div', { class: 'chip chip-boxes' }), chipKnots = h('div', { class: 'chip chip-knots' });
+  const scene = h('div', { class: 'scene gift-scene' });
+  const hint = h('p', { class: 'hint' });
+  root.append(h('div', { class: 'gift-stage' }, chipBoxes, chipKnots, scene), hint);
+
+  function draw(anim){
+    chipBoxes.textContent = L.boxes + opened;
+    chipKnots.textContent = L.knots + knotsLeft;
+    const phase = root.dataset.phase;
+    hint.textContent = phase === 'boxes' ? L.hintBoxes : L.hintKnots;
+    hint.hidden = phase === 'captcha';
+    const target = phase === 'boxes'
+      ? hit('box', L.openBox, opened === 0 ? [73, 70, 212, 130] : [113, 26, 132, 58], GIFT_VIEW, openBox)
+      : phase === 'knots' ? hit('knot', L.pullKnot, [134, -30, 90, 88], GIFT_VIEW, pullKnot) : null;
+    const focused = document.activeElement && scene.contains(document.activeElement);
+    scene.replaceChildren(giftSvg(opened, knotsLeft, phase, anim), target || '');
+    if (focused && target) target.focus({ preventScroll: true });
+  }
+  function openBox(){
+    if (root.dataset.phase !== 'boxes') return;
+    opened++;
+    api.sound('tap');
+    if (opened >= C.boxes - 1){ root.dataset.phase = 'knots'; api.say(Q.knotsIntro, 'smug'); }
+    else api.quip(Q.box, 'smug');
+    draw('open');
+  }
+  function pullKnot(){
+    if (root.dataset.phase !== 'knots') return;
+    api.sound('tap');
+    if (++taps < C.tapsPerKnot){ draw('tug'); return; }
+    taps = 0;
+    knotsLeft--;
+    if (knotsLeft === 0){ root.dataset.phase = 'captcha'; draw(); showCaptcha(); return; }
+    if (reties < C.maxReties && Math.random() < C.retieChance){ reties++; knotsLeft++; api.quip(Q.retie, 'smug'); api.sound('bad'); }
+    else api.quip(Q.knot, 'talking');
+    draw('tug');
+  }
+
+  const tiles = h('div', { class: 'tiles', role: 'group', 'aria-label': L.captchaTitle });
+  function tile(kind){
+    const b = h('button', { class: 'tile', type: 'button', 'aria-pressed': 'false', 'aria-label': L.tiles[kind], dataset: { kind },
+      on: { click(){ if (!busy){ b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); api.sound('tap'); } } } },
+      kind === 'grump'
+        ? h('span', { class: 'antlered' }, h('img', { src: grumpSrc('smug'), alt: '' }), h('img', { src: 'assets/illustrations/overlay-antlers.svg', alt: '' }))
+        : h('img', { src: `assets/illustrations/icon-${kind}.svg`, alt: '', width: 52, height: 52 }),
+      checkMark());
+    return b;
+  }
+  function deal(){
+    let next = shuffle(KINDS);
+    for (let i = 0; i < 20 && next.join() === order.join(); i++) next = shuffle(KINDS);
+    order = next;
+    tiles.replaceChildren(...order.map(tile));
+  }
+  function verify(){
+    if (busy) return;
+    const chosen = [...tiles.querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.kind);
+    if (chosen.length === C.reindeer && chosen.every(k => k === 'reindeer')){ busy = true; api.sound('good'); api.done(); return; }
+    wrong++;
+    api.sound('bad');
+    if (wrong >= C.captchaGiveUpAfter){ busy = true; api.say(Q.captchaGiveUp, 'talking'); api.after(C.giveUpDelayMs, api.done); return; }
+    api.quip(Q.wrongCaptcha, 'smug');
+    deal();
+  }
+  function showCaptcha(){
+    deal();
+    const card = h('section', { class: 'captcha', 'aria-labelledby': 'captcha-title' },
+      h('div', {}, h('h2', { id: 'captcha-title', text: L.captchaTitle }), h('p', { class: 'sub', text: L.captchaSub })),
+      tiles,
+      h('button', { class: 'primary verify', type: 'button', text: L.verify, on: { click: verify } }));
+    root.append(card);
+    api.say(Q.captchaIntro, 'talking');
+    card.scrollIntoView({ block: 'end', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
+  draw();
+} };
+
 const LEVELS = {
-  gift: placeholder('smug'),
+  gift: GIFT,
   question: placeholder('talking'),
   lights: placeholder('smug'),
   form: placeholder('talking'),
