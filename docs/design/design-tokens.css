@@ -1,0 +1,53 @@
+:root {
+  /* ground and surfaces */
+  --pine: #163A30;          /* screen background, screens 1-6 */
+  --pine-deep: #0F2B24;     /* tracks, deepest shade */
+  --pine-light: #24564A;    /* chips, avatar disc, shapes on pine */
+  --pine-card: #1D473B;     /* cards on pine */
+  --cream: #FFF6E5;         /* cards, bubbles, text on pine */
+  --cream-inset: #F1E3C8;   /* tiles and badges on cream */
+  --paper: #FFFBF2;         /* input fields, wish card */
+  --end-ground: #FFF1D6;    /* background of the final screen */
+  --end-glow: #FFD88A;      /* disc behind the Grump on the final screen */
+
+  /* text */
+  --ink: #23302B;           /* text on cream */
+  --muted-on-cream: #5E6B62;
+  --muted-on-pine: #C6D8CC;
+
+  /* accents */
+  --cranberry: #BF392B;     /* primary action */
+  --cranberry-edge: #8E2419;/* bottom edge of primary buttons */
+  --cranberry-text: #A93226;/* labels and errors on cream */
+  --cranberry-light: #D9503F;
+  --gold: #F4B942;          /* lights, progress, time bar */
+  --gold-deep: #C98F1E;
+  --green-ok: #1F6B55;      /* selected / valid */
+  --field-border: #D9C7A3;
+
+  /* the Grump */
+  --hoodie: #7586AD;
+  --hoodie-shade: #5B6B90;
+  --skin: #F7D0B4;
+  --hair: #7A5C3C;
+  --moustache: #8F6C45;
+
+  /* type */
+  --font-display: 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  --font-body: 'Nunito', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+
+  /* shape */
+  --radius-card: 28px;
+  --radius-bubble: 22px;
+  --radius-button: 20px;
+  --radius-field: 14px;
+  --radius-pill: 999px;
+  --button-edge: 0 6px 0 var(--cranberry-edge);
+
+  /* layout (design reference is 390 x 844) */
+  --screen-pad-x: 16px;
+  --screen-pad-top: 52px;   /* stands in for the top safe area */
+  --screen-pad-bottom: 28px;
+  --stack-gap: 16px;
+  --touch-min: 56px;
+}
