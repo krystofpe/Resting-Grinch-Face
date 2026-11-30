@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#163A30">
+<meta name="description" content="Resting Grinch Face: a Christmas mini game. Five sabotaged levels stand between you and Christmas.">
+<title>Resting Grinch Face</title>
+<link rel="icon" href="assets/illustrations/icon-tree.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Fonts: Fredoka and Nunito, self-hosted (assets/fonts, SIL Open Font License). */
+@font-face{ font-family:'Fredoka'; font-style:normal; font-display:swap; font-weight:300 700;
+  src:url(assets/fonts/fredoka-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face{ font-family:'Fredoka'; font-style:normal; font-display:swap; font-weight:300 700;
+  src:url(assets/fonts/fredoka-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face{ font-family:'Nunito'; font-style:normal; font-display:swap; font-weight:200 1000;
+  src:url(assets/fonts/nunito-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face{ font-family:'Nunito'; font-style:normal; font-display:swap; font-weight:200 1000;
+  src:url(assets/fonts/nunito-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+/* Design tokens: docs/design/design-tokens.css, plus the few shades the design's drawings use. */
+:root{
+  --pine:#163A30; --pine-deep:#0F2B24; --pine-light:#24564A; --pine-card:#1D473B;
+  --cream:#FFF6E5; --cream-inset:#F1E3C8; --paper:#FFFBF2; --end-ground:#FFF1D6; --end-glow:#FFD88A;
+  --ink:#23302B; --muted-on-cream:#5E6B62; --muted-on-pine:#C6D8CC;
+  --cranberry:#BF392B; --cranberry-edge:#8E2419; --cranberry-text:#A93226; --cranberry-light:#D9503F;
+  --gold:#F4B942; --gold-deep:#C98F1E; --green-ok:#1F6B55; --field-border:#D9C7A3;
+  --hoodie:#7586AD; --hoodie-shade:#5B6B90; --skin:#F7D0B4; --hair:#7A5C3C; --moustache:#8F6C45;
+  /* from the design's drawings */
+  --cord:#0C211C; --cord-light:#8A6A46; --bulb-off:#2A5C4D; --bulb-off-edge:#3F7A67; --bulb-shine:#FFEDB8;
+  --cream-edge:#CDBE9F; --track:#E5D5B5; --dash:#E2B866;
+
+  --font-display:'Fredoka', ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  --font-body:'Nunito', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+  --radius-card:28px; --radius-bubble:22px; --radius-button:20px; --radius-field:14px; --radius-pill:999px;
+  --button-edge:0 6px 0 var(--cranberry-edge);
+  --touch-min:56px;
+}
+
+*{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+body{ margin:0; min-height:100dvh; background:var(--pine-deep); display:flex; justify-content:center;
+  font-family:var(--font-body); -webkit-tap-highlight-color:transparent; }
+button, input{ font:inherit; color:inherit; }
+button{ cursor:pointer; touch-action:manipulation; }
+:focus-visible{ outline:3px solid var(--gold); outline-offset:3px; }
+img{ display:block; max-width:100%; }
+
+#app{ position:relative; isolation:isolate; width:100%; max-width:430px; min-height:100dvh;
+  display:flex; flex-direction:column; gap:16px; overflow-x:hidden;
+  padding:calc(env(safe-area-inset-top, 0px) + 20px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  background:var(--pine); color:var(--cream); }
+#app.light{ background:var(--end-ground); color:var(--ink); }
+.snow{ position:absolute; inset:0; z-index:-1; width:100%; height:100%; pointer-events:none; }
+.spacer{ flex:1 1 0; }
+.sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* top bar: the chain of seven bulbs */
+.top{ display:flex; align-items:center; gap:10px; }
+.chain{ flex:1 1 0; min-width:0; height:46px; display:block; }
+.progress-pill{ flex:none; padding:5px 11px; border-radius:var(--radius-pill); background:var(--pine-light);
+  font-family:var(--font-display); font-weight:600; font-size:14px; color:var(--cream); }
+.light .progress-pill{ background:var(--pine); }
+
+/* the grump talking: avatar + bubble */
+.talk{ display:flex; align-items:flex-start; gap:14px; }
+.avatar{ flex:none; width:76px; height:76px; border-radius:50%; border:3px solid var(--cream);
+  background:var(--pine-light); overflow:hidden; }
+.avatar img{ width:70px; height:70px; }
+.bubble{ position:relative; flex:1 1 0; min-width:0; background:var(--cream); color:var(--ink);
+  border-radius:var(--radius-bubble); padding:14px 16px; }
+.bubble::before{ content:''; position:absolute; left:-6px; top:30px; width:16px; height:16px; border-radius:3px;
+  background:inherit; transform:rotate(45deg); }
+.bubble.up::before{ left:50%; top:-6px; margin-left:-8px; }
+.say{ margin:0; font-size:16px; line-height:1.35; font-weight:700; }
+.say.pop{ animation:pop .25s ease-out; }
+@keyframes pop{ from{ transform:scale(.96); opacity:.4; } to{ transform:none; opacity:1; } }
+
+/* buttons, chips, hints */
+.primary{ appearance:none; border:0; width:100%; min-height:var(--touch-min); height:64px; border-radius:var(--radius-button);
+  background:var(--cranberry); color:var(--cream); font-family:var(--font-display); font-weight:600; font-size:24px;
+  box-shadow:var(--button-edge); margin:0 0 6px; transition:transform .08s, box-shadow .08s; }
+.primary:active{ transform:translateY(3px); box-shadow:0 3px 0 var(--cranberry-edge); }
+.primary:disabled{ opacity:.6; }
+.chip{ display:inline-flex; align-items:center; padding:7px 12px; border-radius:var(--radius-pill);
+  background:var(--pine-light); color:var(--cream); font-family:var(--font-display); font-weight:500; font-size:14px; white-space:nowrap; }
+.hint{ margin:0; text-align:center; font-size:14px; line-height:1.4; font-weight:700; color:var(--muted-on-pine); }
+
+/* intro */
+.title{ margin:6px 0 0; font-family:var(--font-display); font-weight:700; font-size:clamp(40px, 13vw, 52px); line-height:1; text-align:center; }
+.title span{ color:var(--gold); }
+.hero{ position:relative; align-self:center; width:clamp(150px, 30dvh, 250px); aspect-ratio:1; }
+.hero .disc{ width:100%; height:100%; border-radius:50%; background:var(--pine-light); overflow:hidden; padding:5.6% 2% 0; }
+.hero .disc img{ width:100%; height:auto; }
+.hero .badge{ position:absolute; right:-10.4%; top:-4.8%; width:33.6%; }
+.dear{ display:flex; align-items:center; gap:8px; margin:0 0 6px; font-size:16px; line-height:1.35; font-weight:800; }
+.dear input{ flex:1 1 0; min-width:0; height:44px; border-radius:12px; border:2px solid var(--field-border);
+  background:var(--paper); padding:0 12px; font-weight:800; font-size:16px; color:var(--ink); }
+.dear input::placeholder{ color:#6B756E; opacity:1; }
+
+/* level-complete card */
+.interlude{ background:var(--cream); color:var(--ink); border-radius:var(--radius-card); padding:24px 20px; text-align:center;
+  display:flex; flex-direction:column; gap:14px; }
+.interlude h2{ margin:0; font-family:var(--font-display); font-weight:600; font-size:28px; line-height:1.15; }
+.level{ flex:1 1 auto; display:flex; flex-direction:column; gap:16px; min-height:0; }
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation-duration:1ms !important; animation-iteration-count:1 !important; transition-duration:1ms !important; }
+}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<script>
+'use strict';
+
+/* ───────────────────────── 1. CONFIG: every text and every number in the game ───────────────────────── */
+const CONFIG = {
+  title: ['Resting', 'Grinch', 'Face'],
+  nameMax: 24,
+  fallbackName: 'friend',           // used on the last card when no name was typed
+  idleMs: 8000,                     // the grump mutters something when nothing happened for this long
+  next: 'Next',
+
+  intro: {
+    dear: 'Dear',
+    nameLabel: 'Your name',
+    placeholder: 'your name',
+    quip: 'Christmas is cancelled this year. I checked. Please do not press Start.',
+    noName: 'A name, please. I need to know whom to disappoint.',
+    start: 'Start',
+    hint: 'Five sabotaged levels stand between you and Christmas.',
+  },
+
+  gift:     { doneTitle: 'Present unwrapped', quips: { intro: 'A present for you. I wrapped it myself. Thoroughly.', idle: [], defeated: 'You were not supposed to get past the knots.' } },
+  question: { doneTitle: 'Question answered', quips: { intro: 'One question. Answer honestly. I have all day.', idle: [], defeated: 'Fine. You have been good. Allegedly.' } },
+  lights:   { doneTitle: 'Tree lit',          quips: { intro: 'One bulb is out. I would help, but my hands are busy.', idle: [], defeated: 'Too bright. My eyes. My whole mood.' } },
+  form:     { doneTitle: 'Wish sent',         quips: { intro: 'No form, no presents. Santa loves paperwork.', idle: [], defeated: 'Form accepted. Somehow.' } },
+  finale:   { doneTitle: 'Tree saved',        quips: { intro: 'Ornaments are a privilege, not a right. These are mine now.', idle: [], defeated: 'Keep your shiny balls. I am going home.' } },
+
+  end: {
+    quip: 'Fine. You win. Christmas can stay. Tell no one I smiled.',
+  },
+  wish: {
+    greeting: 'Merry Christmas, ',
+    text: 'You beat every trap I set, so Christmas is clearly safe in your hands. I hope yours is warm, loud and full of the people you love. Thank you for putting up with me.',
+    signature: 'Yours, the one who tried to cancel Christmas',
+  },
+};
+
+/* ───────────────────────── 2. Helpers ───────────────────────── */
+const STEPS = ['intro', 'gift', 'question', 'lights', 'form', 'finale', 'end'];
+const SVGNS = 'http://www.w3.org/2000/svg';
+const app = document.getElementById('app');
+
+// h('div', { class, text, on: { click }, ...attributes }, ...children). Text always goes in as text.
+function h(tag, props = {}, ...kids){
+  const el = document.createElement(tag);
+  setProps(el, props);
+  append(el, kids);
+  return el;
+}
+function s(tag, props = {}, ...kids){
+  const el = document.createElementNS(SVGNS, tag);
+  setProps(el, props);
+  append(el, kids);
+  return el;
+}
+function setProps(el, props){
+  for (const [k, v] of Object.entries(props)){
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'text') el.textContent = v;
+    else if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+}
+function append(el, kids){
+  for (const kid of kids.flat()){
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : String(kid));
+  }
+}
+const rand = n => Math.floor(Math.random() * n);
+const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--){ const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let lastPick = '';
+function pick(list){
+  if (!list || !list.length) return '';
+  const options = list.length > 1 ? list.filter(q => q !== lastPick) : list;
+  return (lastPick = options[rand(options.length)]);
+}
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ───────────────────────── 3. Saving ───────────────────────── */
+const SAVE_KEY = 'rgf:save';
+const state = { name: '', step: 0, muted: true };
+
+function load(){
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!s || s.v !== 1 || !Number.isInteger(s.step) || s.step < 0 || s.step >= STEPS.length || typeof s.name !== 'string') return null;
+    return { name: s.name.slice(0, CONFIG.nameMax), step: s.step, muted: s.muted !== false };
+  } catch { return null; }
+}
+function save(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, name: state.name, step: state.step, muted: state.muted })); } catch {}
+}
+
+/* ───────────────────────── 4. The shell: snow, progress, the grump's bubble, timers ───────────────────────── */
+// Snow dots from a fixed generator, so they never use up the game's own randomness.
+function snow(colors){
+  let a = 7;
+  const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+  const svg = s('svg', { class: 'snow', viewBox: '0 0 390 844', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' });
+  for (let i = 0; i < 30; i++){
+    svg.append(s('circle', { cx: (r() * 390).toFixed(1), cy: (r() * 844).toFixed(1), r: (1.4 + r() * 2).toFixed(1),
+      fill: colors ? colors[i % colors.length] : 'var(--cream)', opacity: colors ? 0.7 : (0.13 + r() * 0.15).toFixed(2) }));
+  }
+  return svg;
+}
+
+// The chain of seven bulbs: done ones lit, the current one lit with a ring, the rest dark.
+function progress(step, light){
+  const cord = light ? 'var(--cord-light)' : 'var(--cord)';
+  const svg = s('svg', { class: 'chain', viewBox: '0 0 300 46', preserveAspectRatio: 'xMinYMid meet', role: 'img',
+    'aria-label': `Progress: screen ${step + 1} of ${STEPS.length}` },
+    s('path', { d: 'M0 6 Q9 15 18 12 Q40 25 62 12 Q84 25 106 12 Q128 25 150 12 Q172 25 194 12 Q216 25 238 12 Q260 25 282 12 Q291 15 300 6',
+      fill: 'none', stroke: cord, 'stroke-width': 2.5, 'stroke-linecap': 'round' }));
+  for (let i = 0; i < STEPS.length; i++){
+    const x = 18 + 44 * i;
+    svg.append(s('rect', { x: x - 4, y: 11, width: 8, height: 7, rx: 2, fill: cord }));
+    if (i <= step){
+      svg.append(
+        s('circle', { cx: x, cy: 28, r: 14, fill: 'var(--gold)', opacity: light ? 0.4 : 0.22 }),
+        s('ellipse', { cx: x, cy: 28, rx: 8, ry: 9.5, fill: 'var(--gold)', stroke: light ? 'var(--gold-deep)' : null, 'stroke-width': light ? 1.5 : null }),
+        s('ellipse', { cx: x - 3, cy: 24.5, rx: 2, ry: 3, fill: 'var(--bulb-shine)' }));
+    } else {
+      svg.append(s('ellipse', { cx: x, cy: 28, rx: 8, ry: 9.5, fill: 'var(--bulb-off)', stroke: 'var(--bulb-off-edge)', 'stroke-width': 1.5 }));
+    }
+    if (i === step) svg.append(s('circle', { cx: x, cy: 28, r: 15.5, fill: 'none', stroke: light ? 'var(--cranberry)' : 'var(--cream)', 'stroke-width': 2 }));
+  }
+  return svg;
+}
+
+function topBar(step, light){
+  return h('div', { class: 'top' }, progress(step, light),
+    h('div', { class: 'progress-pill', text: `${step + 1}/${STEPS.length}` }));
+}
+
+const grumpSrc = mood => `assets/grump/grump-${mood}.svg`;
+const MOOD_LABEL = { angry: 'grumpy', smug: 'smug', talking: 'talking', defeated: 'defeated', santa: 'smiling in a Santa hat' };
+function grumpImg(mood){ return h('img', { src: grumpSrc(mood), alt: `The grump, ${MOOD_LABEL[mood]}`, width: 200, height: 200 }); }
+
+function talkRow(mood, text){
+  return h('div', { class: 'talk' },
+    h('div', { class: 'avatar', dataset: { mood } }, grumpImg(mood)),
+    h('div', { class: 'bubble' }, h('p', { class: 'say', text })));
+}
+
+// Timers that belong to the current screen; leaving the screen clears them all.
+const timers = new Set();
+function after(ms, fn){ const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; }
+function every(ms, fn){ const id = setInterval(fn, ms); timers.add(id); return id; }
+function clearTimers(){ for (const id of timers){ clearTimeout(id); clearInterval(id); } timers.clear(); }
+
+let idleList = null, idleTimer = 0;
+function setMood(mood){
+  const av = app.querySelector('.avatar');
+  if (!av || av.dataset.mood === mood) return;
+  av.dataset.mood = mood;
+  const img = av.querySelector('img');
+  img.src = grumpSrc(mood);
+  img.alt = `The grump, ${MOOD_LABEL[mood]}`;
+}
+function say(text, mood){
+  const p = app.querySelector('.say');
+  if (p && text){
+    p.textContent = text;
+    p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
+  }
+  if (mood) setMood(mood);
+  clearTimeout(idleTimer);
+  if (idleList && idleList.length) idleTimer = setTimeout(() => say(pick(idleList)), CONFIG.idleMs);
+}
+
+/* ───────────────────────── 5. Screens ───────────────────────── */
+let cleanup = null;
+
+function go(step){
+  if (cleanup){ try { cleanup(); } catch {} cleanup = null; }
+  clearTimers(); clearTimeout(idleTimer); idleList = null;
+  state.step = step;
+  save();
+  const id = STEPS[step];
+  const light = id === 'end';
+  app.className = light ? 'light' : '';
+  app.dataset.screen = id;
+  app.replaceChildren(snow(light ? ['var(--cranberry-light)', 'var(--gold)', 'var(--green-ok)', 'var(--end-glow)'] : null), topBar(step, light));
+  if (id === 'intro') intro();
+  else if (id === 'end') end();
+  else level(id, step);
+  window.scrollTo(0, 0);
+}
+
+function intro(){
+  const C = CONFIG.intro;
+  const input = h('input', { id: 'name', type: 'text', placeholder: C.placeholder, 'aria-label': C.nameLabel,
+    autocomplete: 'given-name', maxlength: CONFIG.nameMax, enterkeyhint: 'go' });
+  input.value = state.name;
+  let nagged = false, leaving = false;
+  const form = h('form', { class: 'intro-form', id: 'intro-form', novalidate: true, on: { submit(e){
+    e.preventDefault();
+    if (leaving) return;
+    const name = input.value.trim().slice(0, CONFIG.nameMax);
+    if (!name && !nagged){ nagged = true; say(C.noName); input.focus(); return; }
+    leaving = true;
+    state.name = name;
+    go(1);
+  } } },
+    h('div', { class: 'bubble up' },
+      h('div', { class: 'dear' }, h('label', { for: 'name', text: C.dear }), input, h('span', { text: ',' })),
+      h('p', { class: 'say', text: C.quip })));
+  const [t1, accent, t2] = CONFIG.title;
+  app.append(
+    h('h1', { class: 'title' }, t1, h('br'), h('span', { text: accent }), ' ' + t2),
+    h('div', { class: 'hero' },
+      h('div', { class: 'disc' }, grumpImg('angry')),
+      h('img', { class: 'badge', src: 'assets/illustrations/badge-christmas-cancelled.svg', alt: '' })),
+    form,
+    h('div', { class: 'spacer' }),
+    h('button', { class: 'primary start', type: 'submit', form: 'intro-form', text: C.start, on: { click(e){ e.preventDefault(); form.requestSubmit(); } } }),
+    h('p', { class: 'hint', text: C.hint }));
+}
+
+// A level: the grump's bubble, then the level's own area. api is all a level needs from the shell.
+function level(id, step){
+  const L = LEVELS[id], C = CONFIG[id];
+  const root = h('div', { class: `level ${id}` });
+  app.append(talkRow(L.mood, C.quips.intro), root);
+  idleList = C.quips.idle;
+  say('');
+  let finished = false;
+  const api = {
+    say, mood: setMood, after, every,
+    quip(list, mood){ say(pick(list), mood); },
+    sound(){},
+    done(){
+      if (finished) return;
+      finished = true;
+      if (cleanup){ try { cleanup(); } catch {} cleanup = null; }
+      clearTimers(); clearTimeout(idleTimer); idleList = null;
+      interlude(id, step, root);
+    },
+  };
+  cleanup = L.mount(root, api) || null;
+}
+
+// Level complete: the grump admits defeat, the next bulb lights up, Next moves on.
+function interlude(id, step, root){
+  state.step = step + 1;
+  save();
+  app.querySelector('.top').replaceWith(topBar(step + 1, false));
+  say(CONFIG[id].quips.defeated, 'defeated');
+  let leaving = false;
+  const next = h('button', { class: 'primary next', type: 'button', text: CONFIG.next, on: { click(){
+    if (leaving) return;
+    leaving = true; next.disabled = true;
+    go(step + 1);
+  } } });
+  root.replaceChildren(h('div', { class: 'interlude' }, h('h2', { text: CONFIG[id].doneTitle })), h('div', { class: 'spacer' }), next);
+  next.focus({ preventScroll: true });
+}
+
+function end(){
+  app.append(h('h2', { class: 'wish-title', text: CONFIG.wish.greeting + (state.name || CONFIG.fallbackName) }));
+}
+
+/* ───────────────────────── 6. Levels ───────────────────────── */
+const placeholder = mood => ({ mood, mount(root, api){
+  root.append(h('div', { class: 'spacer' }), h('button', { class: 'primary', type: 'button', text: 'Done', on: { click: () => api.done() } }));
+} });
+const LEVELS = {
+  gift: placeholder('smug'),
+  question: placeholder('talking'),
+  lights: placeholder('smug'),
+  form: placeholder('talking'),
+  finale: placeholder('angry'),
+};
+
+/* ───────────────────────── 7. Start-up ───────────────────────── */
+const saved = load();
+if (saved) Object.assign(state, saved);
+go(state.step);
+</script>
+</body>
+</html>

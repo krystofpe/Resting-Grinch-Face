@@ -1,0 +1,17 @@
+{
+  "name": "resting-grinch-face",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Resting Grinch Face: a Christmas mini game for phones. A grump sabotages five levels; you save Christmas anyway.",
+  "type": "module",
+  "scripts": {
+    "serve": "node tests/helpers/serve.mjs",
+    "test": "node tests/run-all.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
